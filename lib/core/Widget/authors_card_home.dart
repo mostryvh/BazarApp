@@ -2,14 +2,51 @@ import 'package:flutter/material.dart';
 
 class Authors extends StatelessWidget {
   final String imagePath;
+  final String photoUrl;
   final String authorName;
   final String authorClassification;
+
   const Authors({
     super.key,
-    required this.imagePath,
+    this.imagePath = '',
+    this.photoUrl = '',
     required this.authorName,
     required this.authorClassification,
   });
+
+  Widget _buildAvatar() {
+    return ClipOval(
+      child: Container(
+        width: 80,
+        height: 80,
+        color: const Color.fromARGB(255, 236, 236, 236),
+        child: photoUrl.isNotEmpty
+            ? Image.network(
+                photoUrl,
+                width: 80,
+                height: 80,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.person_outline_rounded,
+                  color: Color(0xFF54408C),
+                  size: 36,
+                ),
+              )
+            : imagePath.isNotEmpty
+                ? Image.asset(
+                    imagePath,
+                    width: 80,
+                    height: 80,
+                    fit: BoxFit.cover,
+                  )
+                : const Icon(
+                    Icons.person_outline_rounded,
+                    color: Color(0xFF54408C),
+                    size: 36,
+                  ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,17 +54,13 @@ class Authors extends StatelessWidget {
       width: 120,
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundImage: AssetImage(imagePath),
-            backgroundColor:   Color.fromARGB(255, 236, 236, 236),
-          ),
+          _buildAvatar(),
           SizedBox(height: 12),
           Text(
             authorName,
             textAlign: TextAlign.center,
             maxLines: 1,
-            // overflow: TextOverflow.ellipsis,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight(500),

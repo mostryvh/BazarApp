@@ -1,6 +1,11 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
+import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,14 +21,79 @@ class _SplashScreenState extends State<SplashScreen> {
     goNext();
   }
 
-  void goNext() async{
-    Future.delayed(Duration(seconds: 3), () {
+  void goNext() async {
+    await Future.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      final done = SharedPrefsHelper.getData(key: "ondoardingDone");
+      if (done == "true") {
+        NavigationHelper.goToAndReplace(context, AppRoutes.login);
+        return;
+      }
+
+      NavigationHelper.goToAndReplace(context, AppRoutes.onboarding1);
+      return;
+    }
+
+    User activeUser = user;
+    try {
+      await user.reload();
+      activeUser = FirebaseAuth.instance.currentUser ?? user;
+    } catch (_) {
+      // Safe fallback when offline
+    }
+
+    final isPasswordProvider = activeUser.providerData.any(
+      (info) => info.providerId == 'password',
+    );
+    if (isPasswordProvider && !activeUser.emailVerified) {
       if (!mounted) return;
+      NavigationHelper.goToAndReplace(context, AppRoutes.login);
+      return;
+    }
 
-         NavigationHelper.goToAndReplace(context, AppRoutes.onboarding1);
+    String role = SharedPrefsHelper.getData(key: 'userRole') ?? 'user';
+    List<String>? fetchedPermissions;
 
-      
-    });
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(activeUser.uid)
+          .get();
+      final data = doc.data();
+      final fetchedRole = data?['role'] as String?;
+      if (fetchedRole != null && fetchedRole.isNotEmpty) {
+        role = fetchedRole;
+      }
+      final rawPerms = data?['permissions'];
+      fetchedPermissions = rawPerms is List
+          ? rawPerms.map((e) => e.toString()).toList()
+          : <String>[];
+    } catch (_) {
+      // Safe fallback to cached userRole if Firestore/network fails
+    }
+
+    if (!mounted) return;
+
+    final isAdminPanelRole =
+        role == 'super_admin' || role == 'admin' || role == 'staff';
+
+    SharedPrefsHelper.saveData(key: 'userRole', value: role);
+    if (isAdminPanelRole) {
+      if (fetchedPermissions != null) {
+        SharedPrefsHelper.saveData(
+          key: 'userPermissions',
+          value: jsonEncode(fetchedPermissions),
+        );
+      }
+      NavigationHelper.goToAndReplace(context, AppRoutes.adminDashboard);
+      return;
+    }
+
+    NavigationHelper.goToAndReplace(context, AppRoutes.main);
   }
 
   @override

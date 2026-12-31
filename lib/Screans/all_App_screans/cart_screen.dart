@@ -1,0 +1,591 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/checkout_screen.dart';
+import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
+import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class CartScreen extends StatefulWidget {
+  const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  static const Color _primaryColor = Color(0xFF54408C);
+  static const Color _primaryLightColor = Color(0xFFF3F0FA);
+  static const Color _backgroundColor = Color(0xFFFFFFFF);
+  static const Color _fieldFillColor = Color(0xFFF9F9F9);
+  static const Color _borderColor = Color(0xFFE8E8E8);
+  static const Color _textColor = Color(0xFF121212);
+  static const Color _subtitleColor = Color(0xFFA6A6A6);
+  static const Color _dangerColor = Color(0xFFEF5A56);
+  static const Color _successColor = Color(0xFF1E8E4E);
+
+  final TextEditingController _promoController = TextEditingController();
+
+  @override
+  void dispose() {
+    _promoController.dispose();
+    super.dispose();
+  }
+
+  String _formatPrice(double value) {
+    return value == value.roundToDouble()
+        ? '\$${value.toStringAsFixed(0)}'
+        : '\$${value.toStringAsFixed(2)}';
+  }
+
+  Widget _buildCover(String coverUrl) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 56,
+        height: 76,
+        color: _primaryLightColor,
+        child: coverUrl.isNotEmpty
+            ? Image.network(
+                coverUrl,
+                width: 56,
+                height: 76,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.menu_book_rounded,
+                  color: _primaryColor,
+                  size: 26,
+                ),
+              )
+            : const Icon(
+                Icons.menu_book_rounded,
+                color: _primaryColor,
+                size: 26,
+              ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    Color? valueColor,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: isBold ? 'Open Sans' : 'Roboto',
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
+            fontSize: isBold ? 16 : 14,
+            color: isBold ? _textColor : _subtitleColor,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Open Sans',
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+            fontSize: isBold ? 17 : 14,
+            color: valueColor ?? (isBold ? _primaryColor : _textColor),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _backgroundColor,
+      appBar: AppBar(
+        backgroundColor: _backgroundColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        foregroundColor: _textColor,
+        title: const Text(
+          'My Cart',
+          style: TextStyle(
+            fontFamily: 'Open Sans',
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            color: _textColor,
+          ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: _borderColor),
+        ),
+      ),
+      body: SafeArea(
+        child: BlocBuilder<CartCubit, CartState>(
+          builder: (context, state) {
+            if (state.items.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.shopping_cart_outlined,
+                        size: 64,
+                        color: _subtitleColor,
+                      ),
+                      SizedBox(height: 14),
+                      Text(
+                        'Your cart is empty',
+                        style: TextStyle(
+                          fontFamily: 'Open Sans',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: _textColor,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Browse books and tap "Add to Cart" to start shopping.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 14,
+                          color: _subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final discountLabel =
+                state.discountPercent == state.discountPercent.roundToDouble()
+                    ? '${state.discountPercent.toInt()}%'
+                    : '${state.discountPercent.toStringAsFixed(1)}%';
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 650),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          ...state.items.map((item) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: _backgroundColor,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: _borderColor),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildCover(item.coverUrl),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  item.title.isNotEmpty
+                                                      ? item.title
+                                                      : 'Untitled Book',
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontFamily: 'Open Sans',
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 14,
+                                                    color: _textColor,
+                                                  ),
+                                                ),
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Remove item',
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                padding: EdgeInsets.zero,
+                                                constraints:
+                                                    const BoxConstraints(),
+                                                icon: const Icon(
+                                                  Icons.delete_outline_rounded,
+                                                  color: _dangerColor,
+                                                  size: 20,
+                                                ),
+                                                onPressed: () {
+                                                  context
+                                                      .read<CartCubit>()
+                                                      .removeItem(item.bookId);
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            _formatPrice(item.price),
+                                            style: const TextStyle(
+                                              fontFamily: 'Open Sans',
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 14,
+                                              color: _primaryColor,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              _QuantityButton(
+                                                icon: Icons.remove,
+                                                onPressed: () {
+                                                  context
+                                                      .read<CartCubit>()
+                                                      .decrementQuantity(
+                                                        item.bookId,
+                                                      );
+                                                },
+                                              ),
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                ),
+                                                child: Text(
+                                                  '${item.quantity}',
+                                                  style: const TextStyle(
+                                                    fontFamily: 'Open Sans',
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 15,
+                                                    color: _textColor,
+                                                  ),
+                                                ),
+                                              ),
+                                              _QuantityButton(
+                                                icon: Icons.add,
+                                                onPressed: () {
+                                                  final error = context
+                                                      .read<CartCubit>()
+                                                      .incrementQuantity(
+                                                        item.bookId,
+                                                      );
+                                                  if (error != null) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    )
+                                                      ..hideCurrentSnackBar()
+                                                      ..showSnackBar(
+                                                        SnackBar(
+                                                          content: Text(error),
+                                                          backgroundColor:
+                                                              _dangerColor,
+                                                        ),
+                                                      );
+                                                  }
+                                                },
+                                              ),
+                                              const Spacer(),
+                                              Text(
+                                                'Stock: ${item.stock}',
+                                                style: const TextStyle(
+                                                  fontFamily: 'Roboto',
+                                                  fontSize: 11,
+                                                  color: _subtitleColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: _fieldFillColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _borderColor),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Promo Code',
+                                  style: TextStyle(
+                                    fontFamily: 'Open Sans',
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    color: _textColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _promoController,
+                                        textCapitalization:
+                                            TextCapitalization.characters,
+                                        enabled: !state.isApplyingPromo,
+                                        decoration: InputDecoration(
+                                          hintText: 'Enter promo code',
+                                          hintStyle: const TextStyle(
+                                            fontFamily: 'Roboto',
+                                            fontSize: 14,
+                                            color: _subtitleColor,
+                                          ),
+                                          filled: true,
+                                          fillColor: _backgroundColor,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 10,
+                                          ),
+                                          border: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            borderSide: const BorderSide(
+                                              color: _borderColor,
+                                            ),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            borderSide: const BorderSide(
+                                              color: _borderColor,
+                                            ),
+                                          ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            borderSide: const BorderSide(
+                                              color: _primaryColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    SizedBox(
+                                      height: 44,
+                                      child: ElevatedButton(
+                                        onPressed: state.isApplyingPromo
+                                            ? null
+                                            : () {
+                                                FocusScope.of(context)
+                                                    .unfocus();
+                                                context
+                                                    .read<CartCubit>()
+                                                    .applyPromoCode(
+                                                      _promoController.text,
+                                                    );
+                                              },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: _primaryColor,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                        ),
+                                        child: state.isApplyingPromo
+                                            ? const SizedBox(
+                                                height: 18,
+                                                width: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  color: Colors.white,
+                                                  strokeWidth: 2,
+                                                ),
+                                              )
+                                            : const Text(
+                                                'Apply',
+                                                style: TextStyle(
+                                                  fontFamily: 'Open Sans',
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (state.discountCode.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        size: 16,
+                                        color: _successColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          state.promoMessage ??
+                                              'Applied: ${state.discountCode} ($discountLabel off)',
+                                          style: const TextStyle(
+                                            fontFamily: 'Roboto',
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                            color: _successColor,
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          _promoController.clear();
+                                          context
+                                              .read<CartCubit>()
+                                              .removePromoCode();
+                                        },
+                                        style: TextButton.styleFrom(
+                                          padding: EdgeInsets.zero,
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: const Text(
+                                          'Remove',
+                                          style: TextStyle(
+                                            fontFamily: 'Roboto',
+                                            fontSize: 12,
+                                            color: _dangerColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ] else if (state.promoError != null) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    state.promoError!,
+                                    style: const TextStyle(
+                                      fontFamily: 'Roboto',
+                                      fontSize: 12,
+                                      color: _dangerColor,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      decoration: const BoxDecoration(
+                        color: _backgroundColor,
+                        border: Border(top: BorderSide(color: _borderColor)),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildSummaryRow(
+                            'Subtotal',
+                            _formatPrice(state.subtotal),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildSummaryRow(
+                            state.discountCode.isNotEmpty
+                                ? 'Discount ($discountLabel)'
+                                : 'Discount',
+                            state.discountAmount > 0
+                                ? '-${_formatPrice(state.discountAmount)}'
+                                : _formatPrice(0),
+                            valueColor: state.discountAmount > 0
+                                ? _successColor
+                                : _subtitleColor,
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Divider(height: 1, color: _borderColor),
+                          ),
+                          _buildSummaryRow(
+                            'Total',
+                            _formatPrice(state.totalPrice),
+                            isBold: true,
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            height: 48,
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const CheckoutScreen(),
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryColor,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(48),
+                                ),
+                              ),
+                              child: const Text(
+                                'Proceed to Checkout',
+                                style: TextStyle(
+                                  fontFamily: 'Open Sans',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _QuantityButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _QuantityButton({required this.icon, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F0FA),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, size: 16, color: const Color(0xFF54408C)),
+      ),
+    );
+  }
+}

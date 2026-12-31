@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/profileScrean/profile_screan.dart';
 import 'package:flutter_application_1/Screans/Start_App/splash.dart';
-import 'package:flutter_application_1/Screans/main_screan.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/search_app.dart';
 import 'package:flutter_application_1/Screans/Start_App/onboarding.dart';
-import 'package:flutter_application_1/Screans/log _in_Screan/logInScrean.dart';
-import 'package:flutter_application_1/Screans/log _in_Screan/SignUpScreen.dart';
+import 'package:flutter_application_1/Screans/Authentication/log_in_screan.dart';
+import 'package:flutter_application_1/Screans/Authentication/sign_up_screen.dart';
 import 'package:flutter_application_1/Screans/Start_App/sucsses_sin.dart';
-import 'package:flutter_application_1/Screans/HomeScrean.dart';
-import 'package:flutter_application_1/Screans/search_app.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/main_screan.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/home_screan.dart';
 import 'package:flutter_application_1/Screans/profileScrean/Help_Center.dart';
 import 'package:flutter_application_1/Screans/profileScrean/My_Acount.dart';
 import 'package:flutter_application_1/Screans/profileScrean/Order_History.dart';
 import 'package:flutter_application_1/Screans/profileScrean/Your_Favorites.dart';
+import 'package:flutter_application_1/Screans/admin/admin_dashboard_screen.dart';
+import 'package:flutter_application_1/Screans/admin/manage_team_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_books_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_authors_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_offers_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_orders_screen.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/notifications_screen.dart';
 
 class AppRoutes {
   static String splash = "splash";
@@ -29,6 +36,13 @@ class AppRoutes {
   static String favorites = "YourFavorites";
   static String orderHistory = "OrderHistory";
   static String helpeCenter = "HelpCenter";
+  static String adminDashboard = "adminDashboard";
+  static String manageTeam = "manageTeam";
+  static String adminBooks = "adminBooks";
+  static String adminAuthors = "adminAuthors";
+  static String adminOffers = "adminOffers";
+  static String adminOrders = "adminOrders";
+  static String notifications = "notifications";
 
   static Map<String, WidgetBuilder> getRoutes() {
     return {
@@ -47,6 +61,13 @@ class AppRoutes {
       favorites: (_) => YourFavorites(),
       orderHistory: (_) => OrderHistory(),
       helpeCenter: (_) => HelpCenter(),
+      adminDashboard: (_) => const AdminDashboardScreen(),
+      manageTeam: (_) => const ManageTeamScreen(),
+      adminBooks: (_) => const AdminBooksScreen(),
+      adminAuthors: (_) => const AdminAuthorsScreen(),
+      adminOffers: (_) => const AdminOffersScreen(),
+      adminOrders: (_) => const AdminOrdersScreen(),
+      notifications: (_) => const NotificationsScreen(),
     };
   }
 }

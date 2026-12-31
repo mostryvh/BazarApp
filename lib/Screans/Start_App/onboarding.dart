@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
+import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -17,6 +18,10 @@ class OnboardingScreen extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: TextButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.signUp);
                 },
                 child: Text(
@@ -111,6 +116,10 @@ class OnboardingScreen extends StatelessWidget {
               width: 327,
               child: ElevatedButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.login);
                 },
 
@@ -154,6 +163,10 @@ class OnboardingScreen2 extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: TextButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.signUp);
                 },
                 child: Text(
@@ -247,6 +260,10 @@ class OnboardingScreen2 extends StatelessWidget {
               width: 327,
               child: ElevatedButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.login);
                 },
 
@@ -291,6 +308,10 @@ class OnboardingScreen3 extends StatelessWidget {
               alignment: Alignment.topLeft,
               child: TextButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.signUp);
                 },
                 child: Text(
@@ -355,6 +376,10 @@ class OnboardingScreen3 extends StatelessWidget {
               width: 327,
               child: ElevatedButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.signUp);
                 },
 
@@ -381,6 +406,10 @@ class OnboardingScreen3 extends StatelessWidget {
               width: 327,
               child: ElevatedButton(
                 onPressed: () {
+                  SharedPrefsHelper.saveData(
+                    key: "ondoardingDone",
+                    value: "true",
+                  );
                   NavigationHelper.goToAndReplace(context, AppRoutes.login);
                 },
 
