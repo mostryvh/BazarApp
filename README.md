@@ -102,8 +102,8 @@ The existing `Screans` and `screan` spellings are retained because they are part
 ### Install
 
 ```bash
-git clone https://github.com/mostryvh/Flutter_Project.git
-cd Flutter_Project
+git clone https://github.com/mostryvh/BazarApp.git
+cd BazarApp
 flutter pub get
 ```
 
