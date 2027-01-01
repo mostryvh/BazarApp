@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
+import 'package:flutter_application_1/core/Widget/book_loading_shimmer.dart';
 import 'package:flutter_application_1/core/Widget/category_item_card.dart';
+import 'package:flutter_application_1/core/Widget/staggered_fade_slide.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 
@@ -119,11 +121,7 @@ class _CategoryScreanState extends State<CategoryScrean> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting &&
                         !snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF54408C),
-                        ),
-                      );
+                      return const BookLoadingShimmer(height: 300, grid: true);
                     }
 
                     if (snapshot.hasError) {
@@ -367,39 +365,47 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                           data['price'],
                                         );
                                         final stock = _parseInt(data['stock']);
+                                        final heroTag = 'category-${doc.id}';
 
-                                        return CategoryItemCard(
-                                          imageUrl: coverUrl,
-                                          nameBook: title.isNotEmpty
-                                              ? title
-                                              : 'Untitled Book',
-                                          author: author,
-                                          pricBook: _formatPrice(price),
-                                          bookId: doc.id,
-                                          averageRating: _parseDouble(
-                                            data['averageRating'],
+                                        return StaggeredFadeSlide(
+                                          key: ValueKey(heroTag),
+                                          index: index,
+                                          child: CategoryItemCard(
+                                            imageUrl: coverUrl,
+                                            heroTag: heroTag,
+                                            nameBook: title.isNotEmpty
+                                                ? title
+                                                : 'Untitled Book',
+                                            author: author,
+                                            pricBook: _formatPrice(price),
+                                            bookId: doc.id,
+                                            averageRating: _parseDouble(
+                                              data['averageRating'],
+                                            ),
+                                            reviewsCount: _parseInt(
+                                              data['reviewsCount'],
+                                            ),
+                                            onTap: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      BookDetailsScreen(
+                                                        bookId: doc.id,
+                                                        heroTag: heroTag,
+                                                        title: title,
+                                                        author: author,
+                                                        price: price,
+                                                        category: category,
+                                                        description:
+                                                            description,
+                                                        stock: stock,
+                                                        coverUrl: coverUrl,
+                                                      ),
+                                                ),
+                                              );
+                                            },
                                           ),
-                                          reviewsCount: _parseInt(
-                                            data['reviewsCount'],
-                                          ),
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    BookDetailsScreen(
-                                                      bookId: doc.id,
-                                                      title: title,
-                                                      author: author,
-                                                      price: price,
-                                                      category: category,
-                                                      description: description,
-                                                      stock: stock,
-                                                      coverUrl: coverUrl,
-                                                    ),
-                                              ),
-                                            );
-                                          },
                                         );
                                       },
                                     );

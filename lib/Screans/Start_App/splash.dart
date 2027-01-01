@@ -14,15 +14,43 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animationController;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _logoFade;
+  late final Animation<double> _titleFade;
+  late final Animation<Offset> _titleSlide;
+
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    _logoScale = Tween<double>(begin: 0.72, end: 1).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
+    );
+    _logoFade = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeIn,
+    );
+    final titleAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.2, 1, curve: Curves.easeOutCubic),
+    );
+    _titleFade = titleAnimation;
+    _titleSlide = Tween<Offset>(
+      begin: const Offset(0, 0.35),
+      end: Offset.zero,
+    ).animate(titleAnimation);
+    _animationController.forward();
     goNext();
   }
 
   void goNext() async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(const Duration(milliseconds: 1750));
     if (!mounted) return;
 
     final user = FirebaseAuth.instance.currentUser;
@@ -97,40 +125,74 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF54408C),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF54408C), Color(0xFF7664A6)],
+          ),
+        ),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset(
-                  'assets/images/Vector (1).png',
-                  width: 60,
-                  height: 44,
-                ),
-                Text(
-                  "Bazar.",
-                  style: TextStyle(
-                    fontFamily: 'Robot',
-                    fontSize: 31.55,
-                    fontWeight: FontWeight.bold,
-                    height: 1.4,
-                    letterSpacing: -1.26,
-                    color: Colors.white,
+            Positioned(
+              bottom: -95,
+              left: -45,
+              right: -45,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.13,
+                  child: Image.asset(
+                    'assets/images/Vector.png',
+                    height: 340,
+                    fit: BoxFit.cover,
                   ),
                 ),
-              ],
+              ),
             ),
-            Transform.translate(
-              offset: Offset(-20, 40),
-              child: Image.asset(
-                'assets/images/Vector.png',
-                width: 700,
-                height: 400,
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FadeTransition(
+                    opacity: _logoFade,
+                    child: ScaleTransition(
+                      scale: _logoScale,
+                      child: Image.asset(
+                        'assets/images/Vector (1).png',
+                        width: 82,
+                        height: 62,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  FadeTransition(
+                    opacity: _titleFade,
+                    child: SlideTransition(
+                      position: _titleSlide,
+                      child: const Text(
+                        'BazarApp',
+                        style: TextStyle(
+                          fontFamily: 'Open Sans',
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

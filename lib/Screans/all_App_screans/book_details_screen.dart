@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
+import 'package:flutter_application_1/core/Widget/animated_cart_badge.dart';
 import 'package:flutter_application_1/core/Widget/book_reviews_section.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
@@ -15,6 +16,7 @@ class BookDetailsScreen extends StatelessWidget {
   final String description;
   final int stock;
   final String coverUrl;
+  final String heroTag;
 
   const BookDetailsScreen({
     super.key,
@@ -26,6 +28,7 @@ class BookDetailsScreen extends StatelessWidget {
     this.description = '',
     this.stock = 0,
     this.coverUrl = '',
+    this.heroTag = '',
   });
 
   static const Color _primaryColor = Color(0xFF54408C);
@@ -72,6 +75,11 @@ class BookDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildHeroCover() {
+    final cover = _buildCover();
+    return heroTag.isEmpty ? cover : Hero(tag: heroTag, child: cover);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isOutOfStock = stock <= 0;
@@ -104,11 +112,10 @@ class BookDetailsScreen extends StatelessWidget {
             },
             icon: BlocBuilder<CartCubit, CartState>(
               builder: (context, state) {
-                return Badge(
-                  isLabelVisible: state.totalItems > 0,
+                return AnimatedCartBadge(
+                  itemCount: state.totalItems,
+                  icon: Icons.shopping_cart_outlined,
                   backgroundColor: _primaryColor,
-                  label: Text('${state.totalItems}'),
-                  child: const Icon(Icons.shopping_cart_outlined),
                 );
               },
             ),
@@ -128,7 +135,7 @@ class BookDetailsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(child: _buildCover()),
+                  Center(child: _buildHeroCover()),
                   const SizedBox(height: 24),
                   LayoutBuilder(
                     builder: (context, constraints) {

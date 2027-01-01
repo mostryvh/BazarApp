@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import "package:flutter_application_1/Screans/all_App_screans/cart_screen.dart";
 import "package:flutter_application_1/Screans/all_App_screans/category_screan.dart";
 import 'package:flutter_application_1/Screans/profileScrean/profile_screan.dart';
+import 'package:flutter_application_1/core/Widget/animated_cart_badge.dart';
 import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
@@ -56,21 +57,19 @@ class _MainScreanState extends State<MainScrean> {
           BottomNavigationBarItem(
             icon: BlocBuilder<CartCubit, CartState>(
               builder: (context, state) {
-                return Badge(
-                  isLabelVisible: state.totalItems > 0,
+                return AnimatedCartBadge(
+                  itemCount: state.totalItems,
+                  icon: Icons.shopping_cart_outlined,
                   backgroundColor: const Color(0xFF54408C),
-                  label: Text('${state.totalItems}'),
-                  child: const Icon(Icons.shopping_cart_outlined),
                 );
               },
             ),
             activeIcon: BlocBuilder<CartCubit, CartState>(
               builder: (context, state) {
-                return Badge(
-                  isLabelVisible: state.totalItems > 0,
+                return AnimatedCartBadge(
+                  itemCount: state.totalItems,
+                  icon: Icons.shopping_cart,
                   backgroundColor: const Color(0xFF54408C),
-                  label: Text('${state.totalItems}'),
-                  child: const Icon(Icons.shopping_cart),
                 );
               },
             ),

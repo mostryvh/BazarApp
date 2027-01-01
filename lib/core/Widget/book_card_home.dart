@@ -8,6 +8,7 @@ class BookCard extends StatelessWidget {
   final String price;
   final double averageRating;
   final int reviewsCount;
+  final String? heroTag;
   final VoidCallback? onTap;
 
   const BookCard({
@@ -19,6 +20,7 @@ class BookCard extends StatelessWidget {
     required this.price,
     this.averageRating = 0,
     this.reviewsCount = 0,
+    this.heroTag,
     this.onTap,
   });
 
@@ -54,6 +56,10 @@ class BookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final cover = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: _buildCover(),
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -62,10 +68,10 @@ class BookCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: _buildCover(),
-            ),
+            if (heroTag != null && heroTag!.isNotEmpty)
+              Hero(tag: heroTag!, child: cover)
+            else
+              cover,
             SizedBox(height: 8),
             Text(
               title,

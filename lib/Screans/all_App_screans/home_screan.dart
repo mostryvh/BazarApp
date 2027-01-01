@@ -10,7 +10,9 @@ import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
 import 'package:flutter_application_1/core/Widget/section_header_home.dart';
 import 'package:flutter_application_1/core/Widget/book_card_home.dart';
+import 'package:flutter_application_1/core/Widget/book_loading_shimmer.dart';
 import 'package:flutter_application_1/core/Widget/authors_card_home.dart';
+import 'package:flutter_application_1/core/Widget/staggered_fade_slide.dart';
 import 'package:flutter_application_1/core/Widget/special_offer_card_home.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -182,12 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const SizedBox(
-            height: 146,
-            child: Center(
-              child: CircularProgressIndicator(color: Color(0xFF54408C)),
-            ),
-          );
+          return const BookLoadingShimmer(height: 146, offer: true);
         }
         if (snapshot.hasError) {
           return _buildStateBox(
@@ -284,37 +281,49 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildBookCard(BuildContext context, QueryDocumentSnapshot doc) {
+  Widget _buildBookCard(
+    BuildContext context,
+    QueryDocumentSnapshot doc, {
+    required String heroScope,
+    required int index,
+  }) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     final title = (data['title'] as String? ?? '').trim();
     final author = (data['author'] as String? ?? '').trim();
     final category = (data['category'] as String? ?? '').trim();
     final description = (data['description'] as String? ?? '').trim();
     final coverUrl = (data['coverUrl'] as String? ?? '').trim();
-    return BookCard(
-      imageUrl: coverUrl,
-      title: title.isEmpty ? 'Untitled Book' : title,
-      author: author,
-      price: _formatPrice(_displayPrice(data)),
-      averageRating: _parseDouble(data['averageRating']),
-      reviewsCount: _parseInt(data['reviewsCount']),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => BookDetailsScreen(
-              bookId: doc.id,
-              title: title,
-              author: author,
-              price: _parseDouble(data['price']),
-              category: category,
-              description: description,
-              stock: _parseInt(data['stock']),
-              coverUrl: coverUrl,
+    final heroTag = '$heroScope-${doc.id}';
+    return StaggeredFadeSlide(
+      key: ValueKey(heroTag),
+      index: index,
+      child: BookCard(
+        imageUrl: coverUrl,
+        heroTag: heroTag,
+        title: title.isEmpty ? 'Untitled Book' : title,
+        author: author,
+        price: _formatPrice(_displayPrice(data)),
+        averageRating: _parseDouble(data['averageRating']),
+        reviewsCount: _parseInt(data['reviewsCount']),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => BookDetailsScreen(
+                bookId: doc.id,
+                heroTag: heroTag,
+                title: title,
+                author: author,
+                price: _parseDouble(data['price']),
+                category: category,
+                description: description,
+                stock: _parseInt(data['stock']),
+                coverUrl: coverUrl,
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -553,11 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (snapshot.connectionState ==
                                     ConnectionState.waiting &&
                                 !snapshot.hasData) {
-                              return const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFF54408C),
-                                ),
-                              );
+                              return const BookLoadingShimmer(height: 240);
                             }
 
                             if (snapshot.hasError) {
@@ -586,7 +591,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               separatorBuilder: (_, _) =>
                                   const SizedBox(width: 12),
                               itemBuilder: (context, index) {
-                                return _buildBookCard(context, docs[index]);
+                                return _buildBookCard(
+                                  context,
+                                  docs[index],
+                                  heroScope: 'home-top',
+                                  index: index,
+                                );
                               },
                             );
                           },
@@ -611,11 +621,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (snapshot.connectionState ==
                                     ConnectionState.waiting &&
                                 !snapshot.hasData) {
-                              return const Center(
-                                child: CircularProgressIndicator(
-                                  color: Color(0xFF54408C),
-                                ),
-                              );
+                              return const BookLoadingShimmer(height: 240);
                             }
                             if (snapshot.hasError) {
                               return _buildStateBox(
@@ -639,8 +645,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               itemCount: docs.length,
                               separatorBuilder: (_, _) =>
                                   const SizedBox(width: 12),
-                              itemBuilder: (context, index) =>
-                                  _buildBookCard(context, docs[index]),
+                              itemBuilder: (context, index) => _buildBookCard(
+                                context,
+                                docs[index],
+                                heroScope: 'home-best',
+                                index: index,
+                              ),
                             );
                           },
                         ),

@@ -10,6 +10,7 @@ class CategoryItemCard extends StatefulWidget {
   final String bookId;
   final double averageRating;
   final int reviewsCount;
+  final String? heroTag;
   final VoidCallback? onTap;
 
   const CategoryItemCard({
@@ -22,6 +23,7 @@ class CategoryItemCard extends StatefulWidget {
     required this.bookId,
     this.averageRating = 0,
     this.reviewsCount = 0,
+    this.heroTag,
     this.onTap,
   });
 
@@ -72,6 +74,10 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
     final String savedImage = widget.imageUrl.isNotEmpty
         ? widget.imageUrl
         : widget.imagePath;
+    final thumbnail = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: _buildThumbnail(),
+    );
 
     return InkWell(
       onTap: widget.onTap,
@@ -79,10 +85,10 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: _buildThumbnail(),
-          ),
+          if (widget.heroTag != null && widget.heroTag!.isNotEmpty)
+            Hero(tag: widget.heroTag!, child: thumbnail)
+          else
+            thumbnail,
           SizedBox(width: 12),
           Expanded(
             child: Column(
