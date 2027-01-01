@@ -1,5 +1,9 @@
 # BazarApp
 
+
+![BazarApp Banner](docs/screenshots/banner.jpeg)
+
+
 ![Flutter](https://img.shields.io/badge/Flutter-cross--platform-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13%2B-0175C2?logo=dart&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-FFCA28?logo=firebase&logoColor=black)
@@ -130,7 +134,6 @@ flutter pub get
    - Deploy a Google Apps Script endpoint for order and support emails.
    - Configure its deployment URL as `EmailService.scriptUrl` in `lib/core/helpers/email_service.dart`.
    - Keep credentials and private deployment data out of source control. Email delivery requires a reachable, correctly deployed endpoint.
-
 ## Run and Build
 
 Run in Chrome:
@@ -163,11 +166,10 @@ flutter analyze
 
 ## Screenshots
 
-Add screenshots under `docs/screenshots/` and link them in this table when available.
+| Splash | Onboarding | Login |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/splash.png" alt="Splash Screen" width="240" /> | <img src="docs/screenshots/onboarding.jpg" alt="Onboarding Screen" width="240" /> | <img src="docs/screenshots/login.png" alt="Login Screen" width="240" /> |
 
-| Screen | Screenshot |
-| --- | --- |
-| Customer storefront | |
-| Book details and reviews | |
-| Cart and checkout | |
-| Admin dashboard | |
+| Home (Dark Mode) | Category (Light Mode) | Admin Dashboard |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/home-dark.jpg" alt="Home Screen Dark Mode" width="240" /> | <img src="docs/screenshots/category-light.jpg" alt="Category Screen Light Mode" width="240" /> | <img src="docs/screenshots/admin-dashboard.jpg" alt="Admin Dashboard" width="240" /> |
