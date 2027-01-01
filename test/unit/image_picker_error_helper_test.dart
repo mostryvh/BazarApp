@@ -13,6 +13,16 @@ void main() {
     expect(message, contains('Settings'));
   });
 
+  test('explains camera permission denial', () {
+    final message = ImagePickerErrorHelper.message(
+      PlatformException(code: 'camera_access_denied'),
+      fallback: 'Failed to take picture',
+    );
+
+    expect(message, contains('Camera access was denied'));
+    expect(message, contains('Settings'));
+  });
+
   test('preserves a useful message for other picker errors', () {
     final message = ImagePickerErrorHelper.message(
       Exception('picker unavailable'),

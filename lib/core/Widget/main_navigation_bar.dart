@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/Widget/animated_cart_badge.dart';
+import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
@@ -8,15 +9,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MainNavigationBar extends StatelessWidget {
   final int currentIndex;
+  final ValueChanged<int>? onTabSelected;
 
-  const MainNavigationBar({super.key, required this.currentIndex});
+  const MainNavigationBar({
+    super.key,
+    required this.currentIndex,
+    this.onTabSelected,
+  });
 
   void _selectTab(BuildContext context, int index) {
+    final selectTab = onTabSelected;
+    if (selectTab != null) {
+      selectTab(index);
+      return;
+    }
+
     context.read<MainNavigationCubit>().selectTab(index);
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).popUntil((route) => route.isFirst);
+
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var mainRouteFound = false;
+    navigator.popUntil((route) {
+      if (route.settings.name == AppRoutes.main) {
+        mainRouteFound = true;
+        return true;
+      }
+      return route.isFirst;
+    });
+
+    if (!mainRouteFound) {
+      navigator.pushReplacementNamed(AppRoutes.main);
+    }
   }
 
   @override

@@ -27,10 +27,10 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
-.flutter-plugins-dependencies
+.flutter-plugins*
 .pub-cache/
 .pub/
-/build/
+**/build/
 /coverage/
 
 # Symbolication related
@@ -46,3 +46,22 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+/android/local.properties
+/android/key.properties
+/ios/Runner/GoogleService-Info.plist
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+*.jks
+*.keystore
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej

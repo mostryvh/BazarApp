@@ -9,26 +9,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'home_screan.dart';
 
 class MainScrean extends StatefulWidget {
-  const MainScrean({super.key});
+  final List<Widget>? tabScreens;
+
+  const MainScrean({super.key, this.tabScreens})
+    : assert(tabScreens == null || tabScreens.length == 4);
 
   @override
   State<MainScrean> createState() => _MainScreanState();
 }
 
 class _MainScreanState extends State<MainScrean> {
-  final List<Widget> screens = [
-    HomeScreen(),
-    CategoryScrean(),
-    CartScreen(),
-    ProfileScrean(),
-  ];
+  late final List<Widget> screens =
+      widget.tabScreens ??
+      [HomeScreen(), CategoryScrean(), CartScreen(), ProfileScrean()];
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<MainNavigationCubit, int>(
       builder: (context, currentIndex) => Scaffold(
         body: screens[currentIndex],
-        bottomNavigationBar: MainNavigationBar(currentIndex: currentIndex),
+        bottomNavigationBar: MainNavigationBar(
+          currentIndex: currentIndex,
+          onTabSelected: (index) =>
+              context.read<MainNavigationCubit>().selectTab(index),
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/helpers/image_picker_error_helper.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -105,10 +106,7 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              SnackBar(
-                content: Text(message),
-                backgroundColor: _primaryColor,
-              ),
+              SnackBar(content: Text(message), backgroundColor: _primaryColor),
             );
         },
       ),
@@ -320,346 +318,332 @@ class _AdminOffersScreenState extends State<AdminOffersScreen> {
                 child: CircularProgressIndicator(color: _primaryColor),
               )
             : !_canManageOffers
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.lock_outline_rounded,
-                            size: 56,
-                            color: _subtitleColor,
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            'Access Denied',
-                            style: TextStyle(
-                              fontFamily: 'Open Sans',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 18,
-                              color: _textColor,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'You do not have permission to manage offers.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Roboto',
-                              fontSize: 14,
-                              color: _subtitleColor,
-                            ),
-                          ),
-                        ],
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 56,
+                        color: _subtitleColor,
                       ),
-                    ),
-                  )
-                : Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 700),
-                      child: StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('offers')
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                                  ConnectionState.waiting &&
-                              !snapshot.hasData) {
-                            return const Center(
-                              child: CircularProgressIndicator(
-                                color: _primaryColor,
-                              ),
-                            );
-                          }
+                      SizedBox(height: 12),
+                      Text(
+                        'Access Denied',
+                        style: TextStyle(
+                          fontFamily: 'Open Sans',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: _textColor,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'You do not have permission to manage offers.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 14,
+                          color: _subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 700),
+                  child: StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('offers')
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting &&
+                          !snapshot.hasData) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: _primaryColor,
+                          ),
+                        );
+                      }
 
-                          if (snapshot.hasError) {
-                            return const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Text(
-                                  'Could not load offers. Please try again.',
+                      if (snapshot.hasError) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Could not load offers. Please try again.',
+                              style: TextStyle(
+                                fontFamily: 'Roboto',
+                                fontSize: 14,
+                                color: _subtitleColor,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      final docs = List<QueryDocumentSnapshot>.from(
+                        snapshot.data?.docs ?? [],
+                      );
+
+                      docs.sort((a, b) {
+                        final aData = a.data() as Map<String, dynamic>? ?? {};
+                        final bData = b.data() as Map<String, dynamic>? ?? {};
+                        final aTime = aData['createdAt'];
+                        final bTime = bData['createdAt'];
+                        final aMs = aTime is Timestamp
+                            ? aTime.millisecondsSinceEpoch
+                            : 0;
+                        final bMs = bTime is Timestamp
+                            ? bTime.millisecondsSinceEpoch
+                            : 0;
+                        return bMs.compareTo(aMs);
+                      });
+
+                      if (docs.isEmpty) {
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.discount_outlined,
+                                  size: 48,
+                                  color: _subtitleColor,
+                                ),
+                                SizedBox(height: 10),
+                                Text(
+                                  'No offers yet. Tap "Add Offer" to create one.',
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: 'Roboto',
                                     fontSize: 14,
                                     color: _subtitleColor,
                                   ),
                                 ),
-                              ),
-                            );
-                          }
+                              ],
+                            ),
+                          ),
+                        );
+                      }
 
-                          final docs = List<QueryDocumentSnapshot>.from(
-                            snapshot.data?.docs ?? [],
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+                        itemCount: docs.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 14),
+                        itemBuilder: (context, index) {
+                          final doc = docs[index];
+                          final data =
+                              doc.data() as Map<String, dynamic>? ?? {};
+                          final title = (data['title'] as String? ?? '').trim();
+                          final code = (data['code'] as String? ?? '').trim();
+                          final description =
+                              (data['description'] as String? ?? '').trim();
+                          final imageUrl = (data['imageUrl'] as String? ?? '')
+                              .trim();
+                          final discount = _parseDiscount(
+                            data['discountPercent'],
                           );
+                          final isActive = data['isActive'] != false;
 
-                          docs.sort((a, b) {
-                            final aData =
-                                a.data() as Map<String, dynamic>? ?? {};
-                            final bData =
-                                b.data() as Map<String, dynamic>? ?? {};
-                            final aTime = aData['createdAt'];
-                            final bTime = bData['createdAt'];
-                            final aMs = aTime is Timestamp
-                                ? aTime.millisecondsSinceEpoch
-                                : 0;
-                            final bMs = bTime is Timestamp
-                                ? bTime.millisecondsSinceEpoch
-                                : 0;
-                            return bMs.compareTo(aMs);
-                          });
-
-                          if (docs.isEmpty) {
-                            return const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(24),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: _backgroundColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: _borderColor),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Stack(
                                   children: [
-                                    Icon(
-                                      Icons.discount_outlined,
-                                      size: 48,
-                                      color: _subtitleColor,
-                                    ),
-                                    SizedBox(height: 10),
-                                    Text(
-                                      'No offers yet. Tap "Add Offer" to create one.',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontFamily: 'Roboto',
-                                        fontSize: 14,
-                                        color: _subtitleColor,
-                                      ),
+                                    _buildBannerImage(imageUrl),
+                                    Positioned(
+                                      top: 10,
+                                      right: 10,
+                                      child: _buildStatusBadge(isActive),
                                     ),
                                   ],
                                 ),
-                              ),
-                            );
-                          }
-
-                          return ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
-                            itemCount: docs.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 14),
-                            itemBuilder: (context, index) {
-                              final doc = docs[index];
-                              final data =
-                                  doc.data() as Map<String, dynamic>? ?? {};
-                              final title =
-                                  (data['title'] as String? ?? '').trim();
-                              final code =
-                                  (data['code'] as String? ?? '').trim();
-                              final description =
-                                  (data['description'] as String? ?? '').trim();
-                              final imageUrl =
-                                  (data['imageUrl'] as String? ?? '').trim();
-                              final discount =
-                                  _parseDiscount(data['discountPercent']);
-                              final isActive = data['isActive'] != false;
-
-                              return Container(
-                                decoration: BoxDecoration(
-                                  color: _backgroundColor,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: _borderColor),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.02),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Stack(
-                                      children: [
-                                        _buildBannerImage(imageUrl),
-                                        Positioned(
-                                          top: 10,
-                                          right: 10,
-                                          child: _buildStatusBadge(isActive),
-                                        ),
-                                      ],
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.all(14),
-                                      child: Column(
+                                Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      title.isNotEmpty
-                                                          ? title
-                                                          : 'Untitled Offer',
-                                                      style: const TextStyle(
-                                                        fontFamily: 'Open Sans',
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        fontSize: 16,
-                                                        color: _textColor,
-                                                      ),
-                                                    ),
-                                                    if (description
-                                                        .isNotEmpty) ...[
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        description,
-                                                        maxLines: 2,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: const TextStyle(
-                                                          fontFamily: 'Roboto',
-                                                          fontSize: 13,
-                                                          color: _subtitleColor,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ],
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  title.isNotEmpty
+                                                      ? title
+                                                      : 'Untitled Offer',
+                                                  style: const TextStyle(
+                                                    fontFamily: 'Open Sans',
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 16,
+                                                    color: _textColor,
+                                                  ),
                                                 ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Switch(
-                                                value: isActive,
-                                                activeThumbColor: _primaryColor,
-                                                onChanged: (value) =>
-                                                    _toggleOfferStatus(
+                                                if (description.isNotEmpty) ...[
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    description,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontFamily: 'Roboto',
+                                                      fontSize: 13,
+                                                      color: _subtitleColor,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Switch(
+                                            value: isActive,
+                                            activeThumbColor: _primaryColor,
+                                            onChanged: (value) =>
+                                                _toggleOfferStatus(
                                                   docId: doc.id,
                                                   newValue: value,
                                                 ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Wrap(
-                                                  spacing: 8,
-                                                  runSpacing: 6,
-                                                  crossAxisAlignment:
-                                                      WrapCrossAlignment.center,
-                                                  children: [
-                                                    Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 4,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: _primaryColor,
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(8),
-                                                      ),
-                                                      child: Text(
-                                                        _formatDiscount(
-                                                          discount,
-                                                        ),
-                                                        style: const TextStyle(
-                                                          fontFamily: 'Roboto',
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          fontSize: 12,
-                                                          color: Colors.white,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    if (code.isNotEmpty)
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 10,
-                                                          vertical: 4,
-                                                        ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color:
-                                                              _primaryLightColor,
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(8),
-                                                          border: Border.all(
-                                                            color: _primaryColor
-                                                                .withValues(
-                                                              alpha: 0.3,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        child: Text(
-                                                          'Code: $code',
-                                                          style:
-                                                              const TextStyle(
-                                                            fontFamily:
-                                                                'Roboto',
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            fontSize: 12,
-                                                            color:
-                                                                _primaryColor,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ),
-                                              IconButton(
-                                                tooltip: 'Edit offer',
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                                icon: const Icon(
-                                                  Icons.edit_outlined,
-                                                  color: _primaryColor,
-                                                  size: 20,
-                                                ),
-                                                onPressed: () => _openOfferForm(
-                                                  docId: doc.id,
-                                                  initialData: data,
-                                                ),
-                                              ),
-                                              IconButton(
-                                                tooltip: 'Delete offer',
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                                icon: const Icon(
-                                                  Icons.delete_outline_rounded,
-                                                  color: _dangerColor,
-                                                  size: 20,
-                                                ),
-                                                onPressed: () => _confirmDelete(
-                                                  docId: doc.id,
-                                                  title: title.isNotEmpty
-                                                      ? title
-                                                      : 'Untitled Offer',
-                                                ),
-                                              ),
-                                            ],
                                           ),
                                         ],
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Wrap(
+                                              spacing: 8,
+                                              runSpacing: 6,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 4,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: _primaryColor,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    _formatDiscount(discount),
+                                                    style: const TextStyle(
+                                                      fontFamily: 'Roboto',
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 12,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (code.isNotEmpty)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: _primaryLightColor,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: _primaryColor
+                                                            .withValues(
+                                                              alpha: 0.3,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      'Code: $code',
+                                                      style: const TextStyle(
+                                                        fontFamily: 'Roboto',
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        fontSize: 12,
+                                                        color: _primaryColor,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Edit offer',
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            icon: const Icon(
+                                              Icons.edit_outlined,
+                                              color: _primaryColor,
+                                              size: 20,
+                                            ),
+                                            onPressed: () => _openOfferForm(
+                                              docId: doc.id,
+                                              initialData: data,
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Delete offer',
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: _dangerColor,
+                                              size: 20,
+                                            ),
+                                            onPressed: () => _confirmDelete(
+                                              docId: doc.id,
+                                              title: title.isNotEmpty
+                                                  ? title
+                                                  : 'Untitled Offer',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              );
-                            },
+                              ],
+                            ),
                           );
                         },
-                      ),
-                    ),
+                      );
+                    },
                   ),
+                ),
+              ),
       ),
     );
   }
@@ -713,13 +697,17 @@ class _OfferFormSheetState extends State<_OfferFormSheet> {
   void initState() {
     super.initState();
     final data = widget.initialData;
-    _titleController =
-        TextEditingController(text: (data?['title'] as String? ?? '').trim());
-    _discountController = TextEditingController(
-      text: data?['discountPercent'] != null ? '${data!['discountPercent']}' : '',
+    _titleController = TextEditingController(
+      text: (data?['title'] as String? ?? '').trim(),
     );
-    _codeController =
-        TextEditingController(text: (data?['code'] as String? ?? '').trim());
+    _discountController = TextEditingController(
+      text: data?['discountPercent'] != null
+          ? '${data!['discountPercent']}'
+          : '',
+    );
+    _codeController = TextEditingController(
+      text: (data?['code'] as String? ?? '').trim(),
+    );
     _descriptionController = TextEditingController(
       text: (data?['description'] as String? ?? '').trim(),
     );
@@ -753,9 +741,16 @@ class _OfferFormSheetState extends State<_OfferFormSheet> {
       });
     } catch (e) {
       if (!mounted) return;
+      final message = ImagePickerErrorHelper.message(
+        e,
+        fallback: 'Failed to pick banner image',
+      );
       setState(() {
-        _formError = 'Failed to pick image: $e';
+        _formError = message;
       });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -859,11 +854,7 @@ class _OfferFormSheetState extends State<_OfferFormSheet> {
         ),
       );
     }
-    return const Icon(
-      Icons.image_outlined,
-      color: _primaryColor,
-      size: 36,
-    );
+    return const Icon(Icons.image_outlined, color: _primaryColor, size: 36);
   }
 
   InputDecoration _inputDecoration(String label, String hint) {
@@ -993,8 +984,10 @@ class _OfferFormSheetState extends State<_OfferFormSheet> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration:
-                            _inputDecoration('Discount % *', '1 to 100'),
+                        decoration: _inputDecoration(
+                          'Discount % *',
+                          '1 to 100',
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Required';
@@ -1013,8 +1006,10 @@ class _OfferFormSheetState extends State<_OfferFormSheet> {
                         controller: _codeController,
                         enabled: !_isSaving,
                         textCapitalization: TextCapitalization.characters,
-                        decoration:
-                            _inputDecoration('Code (Optional)', 'e.g. BAZAR20'),
+                        decoration: _inputDecoration(
+                          'Code (Optional)',
+                          'e.g. BAZAR20',
+                        ),
                       ),
                     ),
                   ],

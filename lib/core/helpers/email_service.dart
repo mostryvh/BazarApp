@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 class EmailService {
   static const String scriptUrl =
-      'https://script.google.com/macros/s/AKfycbzQKghqrQZ1PHgwf7qzXYzboe90lrf9gipWeBGknISCWXWV0nPBwv3-8HtD-N_NDrv7UA/exec';
+      'https://script.google.com/macros/s/AKfycbwm1cMhgkgzffcK_wBWVfZp2NxVExMI8KN69eqlEWcOYCSycM48jFeIgSgdHXe3N-SS/exec';
   static const String supportEmail = 'bazarapp.orders@gmail.com';
 
   static Map<String, Object?>? _optionalField(String key, Object? value) {

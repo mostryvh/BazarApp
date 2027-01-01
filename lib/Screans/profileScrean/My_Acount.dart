@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/helpers/custom_elevated_button.dart';
+import 'package:flutter_application_1/core/helpers/image_picker_error_helper.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:flutter_application_1/core/helpers/text_filde_helper.dart';
@@ -92,9 +93,12 @@ class _MyAcountState extends State<MyAcount> {
     } catch (e) {
       debugPrint('Image picker error: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('حصل خطأ أثناء اختيار الصورة: $e')),
+      final message = ImagePickerErrorHelper.message(
+        e,
+        fallback: 'تعذر اختيار صورة الملف الشخصي',
       );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -128,9 +132,8 @@ class _MyAcountState extends State<MyAcount> {
     final newPhone = phoneMyAcount.text.trim();
 
     if (newName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Name cannot be empty.")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Name cannot be empty.")));
       return;
     }
 
@@ -177,9 +180,8 @@ class _MyAcountState extends State<MyAcount> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to save changes: $e")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Failed to save changes: $e")));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

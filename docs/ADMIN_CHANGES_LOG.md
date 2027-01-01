@@ -1616,3 +1616,16 @@ class CategoryItemCard extends StatefulWidget {
 - **رقم السطر / الدالة:** `MaterialPageRoute` عند الضغط على `CategoryItemCard` — تمرير `bookId: doc.id` إلى `BookDetailsScreen`.
 - **التأثير المتوقع:** ربط الكتاب المفتوح من `CategoryScrean` بمعرّفه الحقيقي في Firestore.
 - **طريقة التراجع السريع (Rollback):** حذف `bookId: doc.id`.
+
+## Splash Animation and Just-in-Time Image Permissions
+
+- Replaced the static splash logo with a lightweight custom-painted, four-page book flip. The book then scales and shifts beside the staggered `Bazar` letters and the `App` suffix.
+- Kept all existing `goNext()` authentication, onboarding, role, and route decisions unchanged; the animation runs for 2.6 seconds and navigation waits 2.7 seconds.
+- Confirmed `main.dart` and `splash.dart` do not request image or camera permissions at startup. The Android manifest already contains only the requested `INTERNET`, `CAMERA`, `READ_MEDIA_IMAGES`, and `READ_EXTERNAL_STORAGE` (max SDK 32) permissions, so it was not changed.
+- Improved permission-denial messages for profile photos and admin offer banners; book/author image uploads and checkout receipt uploads already use the shared helper.
+- No audio files are present under `assets/audio/`. Since sound is optional, no audio dependency or placeholder audio files were added.
+
+### Verification
+
+- `flutter analyze`: 0 errors and 0 warnings; 4 existing `info` diagnostics remain for `Help_Center.dart`, `My_Acount.dart`, `Your_Favorites.dart`, and `order_History.dart`. These filenames were left unchanged.
+- `flutter test`: 39/39 passed, including Splash animation/disposal and photo/camera permission-message tests.

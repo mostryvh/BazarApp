@@ -11,16 +11,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('splash presents its animated BazarApp brand', (tester) async {
+  testWidgets('splash animates the book and BazarApp brand safely', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
-    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 2600));
 
-    expect(find.text('BazarApp'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-page-flip-book')), findsOneWidget);
+    expect(find.text('B'), findsOneWidget);
+    expect(find.text('a'), findsNWidgets(2));
+    expect(find.text('z'), findsOneWidget);
+    expect(find.text('r'), findsOneWidget);
+    expect(find.text('App'), findsOneWidget);
+    expect(find.bySemanticsLabel('BazarApp'), findsOneWidget);
     expect(find.byType(FadeTransition), findsWidgets);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('book cover Hero tag matches on the details route', (
