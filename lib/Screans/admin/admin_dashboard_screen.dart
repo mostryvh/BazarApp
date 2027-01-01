@@ -157,10 +157,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ),
             ),
-            if (roleBadge != null) ...[
-              const SizedBox(width: 8),
-              roleBadge,
-            ],
+            if (roleBadge != null) ...[const SizedBox(width: 8), roleBadge],
           ],
         ),
         actions: [
@@ -174,8 +171,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           IconButton(
             tooltip: 'Logout',
-            icon: const Icon(Icons.logout,
-                color: AdminDashboardScreen._logoutColor),
+            icon: const Icon(
+              Icons.logout,
+              color: AdminDashboardScreen._logoutColor,
+            ),
             onPressed: () => _logout(context),
           ),
         ],
@@ -191,7 +190,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
+            constraints: const BoxConstraints(maxWidth: 1100),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               child: Column(
@@ -217,35 +216,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.25,
-                    children: const [
-                      _StatCard(
-                        title: 'Books',
-                        collectionName: 'books',
-                        icon: Icons.menu_book_rounded,
-                      ),
-                      _StatCard(
-                        title: 'Authors',
-                        collectionName: 'authors',
-                        icon: Icons.person_outline_rounded,
-                      ),
-                      _StatCard(
-                        title: 'Offers',
-                        collectionName: 'offers',
-                        icon: Icons.local_offer_outlined,
-                      ),
-                      _StatCard(
-                        title: 'Orders',
-                        collectionName: 'orders',
-                        icon: Icons.receipt_long_outlined,
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final crossAxisCount = constraints.maxWidth >= 850
+                          ? 4
+                          : constraints.maxWidth >= 580
+                          ? 3
+                          : 2;
+                      return GridView.count(
+                        crossAxisCount: crossAxisCount,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.25,
+                        children: const [
+                          _StatCard(
+                            title: 'Books',
+                            collectionName: 'books',
+                            icon: Icons.menu_book_rounded,
+                          ),
+                          _StatCard(
+                            title: 'Authors',
+                            collectionName: 'authors',
+                            icon: Icons.person_outline_rounded,
+                          ),
+                          _StatCard(
+                            title: 'Offers',
+                            collectionName: 'offers',
+                            icon: Icons.local_offer_outlined,
+                          ),
+                          _StatCard(
+                            title: 'Orders',
+                            collectionName: 'orders',
+                            icon: Icons.receipt_long_outlined,
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 28),
                   const Text(
@@ -404,8 +412,9 @@ class _StatCard extends StatelessWidget {
                       ),
                     );
                   }
-                  final int count =
-                      snapshot.hasError ? 0 : (snapshot.data?.docs.length ?? 0);
+                  final int count = snapshot.hasError
+                      ? 0
+                      : (snapshot.data?.docs.length ?? 0);
                   return Text(
                     '$count',
                     style: const TextStyle(

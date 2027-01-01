@@ -71,24 +71,33 @@ class _CartScreenState extends State<CartScreen> {
     Color? valueColor,
   }) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: isBold ? 'Open Sans' : 'Roboto',
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
-            fontSize: isBold ? 16 : 14,
-            color: isBold ? _textColor : _subtitleColor,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: isBold ? 'Open Sans' : 'Roboto',
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w400,
+              fontSize: isBold ? 16 : 14,
+              color: isBold ? _textColor : _subtitleColor,
+            ),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontFamily: 'Open Sans',
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-            fontSize: isBold ? 17 : 14,
-            color: valueColor ?? (isBold ? _primaryColor : _textColor),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontFamily: 'Open Sans',
+              fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+              fontSize: isBold ? 17 : 14,
+              color: valueColor ?? (isBold ? _primaryColor : _textColor),
+            ),
           ),
         ),
       ],
@@ -162,8 +171,8 @@ class _CartScreenState extends State<CartScreen> {
 
             final discountLabel =
                 state.discountPercent == state.discountPercent.roundToDouble()
-                    ? '${state.discountPercent.toInt()}%'
-                    : '${state.discountPercent.toStringAsFixed(1)}%';
+                ? '${state.discountPercent.toInt()}%'
+                : '${state.discountPercent.toStringAsFixed(1)}%';
 
             return Center(
               child: ConstrainedBox(
@@ -260,8 +269,8 @@ class _CartScreenState extends State<CartScreen> {
                                               Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                  horizontal: 14,
-                                                ),
+                                                      horizontal: 14,
+                                                    ),
                                                 child: Text(
                                                   '${item.quantity}',
                                                   style: const TextStyle(
@@ -282,8 +291,8 @@ class _CartScreenState extends State<CartScreen> {
                                                       );
                                                   if (error != null) {
                                                     ScaffoldMessenger.of(
-                                                      context,
-                                                    )
+                                                        context,
+                                                      )
                                                       ..hideCurrentSnackBar()
                                                       ..showSnackBar(
                                                         SnackBar(
@@ -354,26 +363,29 @@ class _CartScreenState extends State<CartScreen> {
                                           fillColor: _backgroundColor,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 10,
-                                          ),
+                                                horizontal: 14,
+                                                vertical: 10,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: _borderColor,
                                             ),
                                           ),
                                           enabledBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: _borderColor,
                                             ),
                                           ),
                                           focusedBorder: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             borderSide: const BorderSide(
                                               color: _primaryColor,
                                             ),
@@ -399,8 +411,9 @@ class _CartScreenState extends State<CartScreen> {
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: _primaryColor,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                           ),
                                         ),
                                         child: state.isApplyingPromo
@@ -409,9 +422,9 @@ class _CartScreenState extends State<CartScreen> {
                                                 width: 18,
                                                 child:
                                                     CircularProgressIndicator(
-                                                  color: Colors.white,
-                                                  strokeWidth: 2,
-                                                ),
+                                                      color: Colors.white,
+                                                      strokeWidth: 2,
+                                                    ),
                                               )
                                             : const Text(
                                                 'Apply',

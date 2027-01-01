@@ -71,8 +71,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _formatDiscount(dynamic value) {
-    final num percent =
-        value is num ? value : (num.tryParse(value?.toString() ?? '') ?? 0);
+    final num percent = value is num
+        ? value
+        : (num.tryParse(value?.toString() ?? '') ?? 0);
     final label = percent == percent.roundToDouble()
         ? '${percent.toInt()}%'
         : '${percent.toStringAsFixed(1)}%';
@@ -133,10 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _addDiscountBookToCart(
-    BuildContext context,
-    QueryDocumentSnapshot doc,
-  ) {
+  void _addDiscountBookToCart(BuildContext context, QueryDocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
     final stock = _parseInt(data['stock']);
     if (stock <= 0) {
@@ -153,12 +151,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final title = (data['title'] as String? ?? '').trim();
     final error = context.read<CartCubit>().addItem(
-          bookId: doc.id,
-          title: title.isEmpty ? 'Untitled Book' : title,
-          price: _displayPrice(data),
-          stock: stock,
-          coverUrl: (data['coverUrl'] as String? ?? '').trim(),
-        );
+      bookId: doc.id,
+      title: title.isEmpty ? 'Untitled Book' : title,
+      price: _displayPrice(data),
+      stock: stock,
+      coverUrl: (data['coverUrl'] as String? ?? '').trim(),
+    );
     if (error != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -226,8 +224,9 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
 
-        final safeIndex =
-            _currentOfferIndex >= docs.length ? 0 : _currentOfferIndex;
+        final safeIndex = _currentOfferIndex >= docs.length
+            ? 0
+            : _currentOfferIndex;
         return Column(
           children: [
             SizedBox(
@@ -269,8 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }),
             ),
             TextButton(
-              onPressed: () =>
-                  _openGallery(context, filter: 'discounted'),
+              onPressed: () => _openGallery(context, filter: 'discounted'),
               child: const Text(
                 'كل العروض',
                 style: TextStyle(
@@ -440,254 +438,295 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
 
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.only(left: 24, top: 16, bottom: 16, right: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(
-                title: 'Books on Sale',
-                onSeeAll: () => _openGallery(context, filter: 'discounted'),
-              ),
-              const SizedBox(height: 12),
-              _buildDiscountCarousel(context),
-              const SizedBox(height: 12),
-              SectionHeader(
-                title: 'Categories',
-                onSeeAll: () => _openGallery(context),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 42,
-                child: StreamBuilder<QuerySnapshot>(
-                  stream:
-                      FirebaseFirestore.instance.collection('categories').snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Center(
-                        child: Text(
-                          'Could not load categories.',
-                          style: TextStyle(color: Color(0xFFEF5A56)),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final contentWidth = constraints.maxWidth > 1200
+              ? 1200.0
+              : constraints.maxWidth;
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: contentWidth),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: 24,
+                    top: 16,
+                    bottom: 16,
+                    right: 16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SectionHeader(
+                        title: 'Books on Sale',
+                        onSeeAll: () =>
+                            _openGallery(context, filter: 'discounted'),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildDiscountCarousel(context),
+                      const SizedBox(height: 12),
+                      SectionHeader(
+                        title: 'Categories',
+                        onSeeAll: () => _openGallery(context),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 42,
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('categories')
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return const Center(
+                                child: Text(
+                                  'Could not load categories.',
+                                  style: TextStyle(color: Color(0xFFEF5A56)),
+                                ),
+                              );
+                            }
+                            final categories =
+                                (snapshot.data?.docs ?? [])
+                                    .map((doc) {
+                                      final data =
+                                          doc.data() as Map<String, dynamic>? ??
+                                          {};
+                                      return (data['name'] as String? ?? '')
+                                          .trim();
+                                    })
+                                    .where((name) => name.isNotEmpty)
+                                    .toSet()
+                                    .toList()
+                                  ..sort(
+                                    (a, b) => a.toLowerCase().compareTo(
+                                      b.toLowerCase(),
+                                    ),
+                                  );
+                            if (categories.isEmpty) {
+                              return const Center(
+                                child: Text(
+                                  'No categories available.',
+                                  style: TextStyle(color: Color(0xFFA6A6A6)),
+                                ),
+                              );
+                            }
+                            return ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: categories.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final category = categories[index];
+                                return ActionChip(
+                                  label: Text(category),
+                                  backgroundColor: const Color(0xFFF3F0FA),
+                                  side: BorderSide.none,
+                                  labelStyle: const TextStyle(
+                                    color: Color(0xFF54408C),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  onPressed: () =>
+                                      _openGallery(context, category: category),
+                                );
+                              },
+                            );
+                          },
                         ),
-                      );
-                    }
-                    final categories = (snapshot.data?.docs ?? [])
-                        .map((doc) {
-                          final data =
-                              doc.data() as Map<String, dynamic>? ?? {};
-                          return (data['name'] as String? ?? '').trim();
-                        })
-                        .where((name) => name.isNotEmpty)
-                        .toSet()
-                        .toList()
-                      ..sort(
-                        (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),
-                      );
-                    if (categories.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'No categories available.',
-                          style: TextStyle(color: Color(0xFFA6A6A6)),
+                      ),
+                      const SizedBox(height: 20),
+                      SectionHeader(
+                        title: 'Top of Week',
+                        onSeeAll: () =>
+                            _openGallery(context, filter: 'topOfWeek'),
+                      ),
+                      SizedBox(height: 14),
+
+                      SizedBox(
+                        height: 258,
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('books')
+                              .where('isTopOfWeek', isEqualTo: true)
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                    ConnectionState.waiting &&
+                                !snapshot.hasData) {
+                              return const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF54408C),
+                                ),
+                              );
+                            }
+
+                            if (snapshot.hasError) {
+                              return _buildStateBox(
+                                height: 220,
+                                message:
+                                    'Could not load books. Please try again.',
+                                icon: Icons.error_outline_rounded,
+                              );
+                            }
+
+                            final docs = _sortByCreatedAtDesc(
+                              snapshot.data?.docs ?? [],
+                            );
+                            if (docs.isEmpty) {
+                              return _buildStateBox(
+                                height: 220,
+                                message: 'No top-of-week books available yet.',
+                                icon: Icons.menu_book_outlined,
+                              );
+                            }
+
+                            return ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: docs.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, index) {
+                                return _buildBookCard(context, docs[index]);
+                              },
+                            );
+                          },
                         ),
-                      );
-                    }
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        return ActionChip(
-                          label: Text(category),
-                          backgroundColor: const Color(0xFFF3F0FA),
-                          side: BorderSide.none,
-                          labelStyle: const TextStyle(
-                            color: Color(0xFF54408C),
-                            fontWeight: FontWeight.w600,
-                          ),
-                          onPressed: () => _openGallery(
-                            context,
-                            category: category,
-                          ),
-                        );
-                      },
-                    );
-                  },
+                      ),
+
+                      const SizedBox(height: 20),
+                      SectionHeader(
+                        title: 'Best Vendors',
+                        onSeeAll: () =>
+                            _openGallery(context, filter: 'bestVendors'),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 258,
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('books')
+                              .where('isBestVendor', isEqualTo: true)
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                    ConnectionState.waiting &&
+                                !snapshot.hasData) {
+                              return const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF54408C),
+                                ),
+                              );
+                            }
+                            if (snapshot.hasError) {
+                              return _buildStateBox(
+                                height: 220,
+                                message: 'Could not load best vendors.',
+                                icon: Icons.error_outline_rounded,
+                              );
+                            }
+                            final docs = _sortByCreatedAtDesc(
+                              snapshot.data?.docs ?? [],
+                            );
+                            if (docs.isEmpty) {
+                              return _buildStateBox(
+                                height: 220,
+                                message: 'No best-vendor books available yet.',
+                                icon: Icons.storefront_outlined,
+                              );
+                            }
+                            return ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: docs.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, index) =>
+                                  _buildBookCard(context, docs[index]),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SectionHeader(title: "Authors", onSeeAll: () {}),
+                      SizedBox(height: 30),
+                      SizedBox(
+                        height: 170,
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: FirebaseFirestore.instance
+                              .collection('authors')
+                              .snapshots(),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                    ConnectionState.waiting &&
+                                !snapshot.hasData) {
+                              return const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF54408C),
+                                ),
+                              );
+                            }
+
+                            if (snapshot.hasError) {
+                              return _buildStateBox(
+                                height: 150,
+                                message:
+                                    'Could not load authors. Please try again.',
+                                icon: Icons.error_outline_rounded,
+                              );
+                            }
+
+                            final docs = _sortByCreatedAtDesc(
+                              snapshot.data?.docs ?? [],
+                            );
+                            if (docs.isEmpty) {
+                              return _buildStateBox(
+                                height: 150,
+                                message: 'No authors available yet.',
+                                icon: Icons.people_outline_rounded,
+                              );
+                            }
+
+                            return ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: docs.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, index) {
+                                final doc = docs[index];
+                                final data =
+                                    doc.data() as Map<String, dynamic>? ?? {};
+                                final name = (data['name'] as String? ?? '')
+                                    .trim();
+                                final bio = (data['bio'] as String? ?? '')
+                                    .trim();
+                                final photoUrl =
+                                    (data['photoUrl'] as String? ?? '').trim();
+                                return Authors(
+                                  photoUrl: photoUrl,
+                                  authorName: name.isNotEmpty ? name : 'Author',
+                                  authorClassification: bio.isNotEmpty
+                                      ? bio
+                                      : 'Author',
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.authorDetails,
+                                    arguments: {
+                                      'authorId': doc.id,
+                                      'authorName': name,
+                                    },
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(height: 24),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              SectionHeader(
-                title: 'Top of Week',
-                onSeeAll: () =>
-                    _openGallery(context, filter: 'topOfWeek'),
-              ),
-              SizedBox(height: 14),
-
-              SizedBox(
-                height: 258,
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('books')
-                      .where('isTopOfWeek', isEqualTo: true)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF54408C),
-                        ),
-                      );
-                    }
-
-                    if (snapshot.hasError) {
-                      return _buildStateBox(
-                        height: 220,
-                        message: 'Could not load books. Please try again.',
-                        icon: Icons.error_outline_rounded,
-                      );
-                    }
-
-                    final docs = _sortByCreatedAtDesc(snapshot.data?.docs ?? []);
-                    if (docs.isEmpty) {
-                      return _buildStateBox(
-                        height: 220,
-                        message: 'No top-of-week books available yet.',
-                        icon: Icons.menu_book_outlined,
-                      );
-                    }
-
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: docs.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        return _buildBookCard(context, docs[index]);
-                      },
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 20),
-              SectionHeader(
-                title: 'Best Vendors',
-                onSeeAll: () =>
-                    _openGallery(context, filter: 'bestVendors'),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 258,
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('books')
-                      .where('isBestVendor', isEqualTo: true)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF54408C),
-                        ),
-                      );
-                    }
-                    if (snapshot.hasError) {
-                      return _buildStateBox(
-                        height: 220,
-                        message: 'Could not load best vendors.',
-                        icon: Icons.error_outline_rounded,
-                      );
-                    }
-                    final docs = _sortByCreatedAtDesc(snapshot.data?.docs ?? []);
-                    if (docs.isEmpty) {
-                      return _buildStateBox(
-                        height: 220,
-                        message: 'No best-vendor books available yet.',
-                        icon: Icons.storefront_outlined,
-                      );
-                    }
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: docs.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) =>
-                          _buildBookCard(context, docs[index]),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 20),
-              SectionHeader(title: "Authors", onSeeAll: () {}),
-              SizedBox(height: 30),
-              SizedBox(
-                height: 170,
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('authors')
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting &&
-                        !snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF54408C),
-                        ),
-                      );
-                    }
-
-                    if (snapshot.hasError) {
-                      return _buildStateBox(
-                        height: 150,
-                        message: 'Could not load authors. Please try again.',
-                        icon: Icons.error_outline_rounded,
-                      );
-                    }
-
-                    final docs = _sortByCreatedAtDesc(snapshot.data?.docs ?? []);
-                    if (docs.isEmpty) {
-                      return _buildStateBox(
-                        height: 150,
-                        message: 'No authors available yet.',
-                        icon: Icons.people_outline_rounded,
-                      );
-                    }
-
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: docs.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final doc = docs[index];
-                        final data = doc.data() as Map<String, dynamic>? ?? {};
-                        final name = (data['name'] as String? ?? '').trim();
-                        final bio = (data['bio'] as String? ?? '').trim();
-                        final photoUrl =
-                            (data['photoUrl'] as String? ?? '').trim();
-                        return Authors(
-                          photoUrl: photoUrl,
-                          authorName: name.isNotEmpty ? name : 'Author',
-                          authorClassification:
-                              bio.isNotEmpty ? bio : 'Author',
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.authorDetails,
-                            arguments: {
-                              'authorId': doc.id,
-                              'authorName': name,
-                            },
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-              SizedBox(height: 24),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
 

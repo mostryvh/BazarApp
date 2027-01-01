@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
+import 'package:flutter_application_1/core/helpers/image_picker_error_helper.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -828,9 +829,16 @@ class _BookFormSheetState extends State<_BookFormSheet> {
       });
     } catch (e) {
       if (!mounted) return;
+      final message = ImagePickerErrorHelper.message(
+        e,
+        fallback: 'Failed to pick image',
+      );
       setState(() {
-        _formError = 'Failed to pick image: $e';
+        _formError = message;
       });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

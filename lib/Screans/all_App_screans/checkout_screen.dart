@@ -5,10 +5,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_application_1/core/helpers/email_service.dart';
-import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_application_1/core/helpers/email_service.dart';
+import 'package:flutter_application_1/core/helpers/image_picker_error_helper.dart';
+import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -298,12 +299,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       });
     } catch (error) {
       if (!mounted) return;
+      final message = ImagePickerErrorHelper.message(
+        error,
+        fallback: 'Could not upload payment receipt',
+      );
       setState(() {
         _isUploadingProof = false;
         _paymentProofUrl = '';
-        _paymentProofError =
-            'Could not upload payment receipt: ${'$error'.replaceFirst('Exception: ', '')}';
+        _paymentProofError = message;
       });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

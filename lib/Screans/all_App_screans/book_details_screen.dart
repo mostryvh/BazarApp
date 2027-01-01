@@ -129,31 +129,49 @@ class BookDetailsScreen extends StatelessWidget {
                 children: [
                   Center(child: _buildCover()),
                   const SizedBox(height: 24),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title.isNotEmpty ? title : 'Untitled Book',
-                          style: const TextStyle(
-                            fontFamily: 'Open Sans',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 22,
-                            color: _textColor,
-                          ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final titleWidget = Text(
+                        title.isNotEmpty ? title : 'Untitled Book',
+                        style: const TextStyle(
+                          fontFamily: 'Open Sans',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 22,
+                          color: _textColor,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
+                      );
+                      final priceWidget = Text(
                         _formatPrice(price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'Open Sans',
                           fontWeight: FontWeight.w700,
                           fontSize: 22,
                           color: _primaryColor,
                         ),
-                      ),
-                    ],
+                      );
+
+                      if (constraints.maxWidth < 400) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            titleWidget,
+                            const SizedBox(height: 4),
+                            priceWidget,
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: titleWidget),
+                          const SizedBox(width: 12),
+                          priceWidget,
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 6),
                   InkWell(
@@ -227,8 +245,9 @@ class BookDetailsScreen extends StatelessWidget {
                                   ? Icons.remove_circle_outline_rounded
                                   : Icons.check_circle_outline_rounded,
                               size: 14,
-                              color:
-                                  isOutOfStock ? _dangerColor : _inStockTextColor,
+                              color: isOutOfStock
+                                  ? _dangerColor
+                                  : _inStockTextColor,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -296,21 +315,20 @@ class BookDetailsScreen extends StatelessWidget {
                   ? null
                   : () {
                       final error = context.read<CartCubit>().addItem(
-                            bookId: bookId,
-                            title: title.isNotEmpty ? title : 'Untitled Book',
-                            price: price,
-                            stock: stock,
-                            coverUrl: coverUrl,
-                          );
+                        bookId: bookId,
+                        title: title.isNotEmpty ? title : 'Untitled Book',
+                        price: price,
+                        stock: stock,
+                        coverUrl: coverUrl,
+                      );
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
-                            content: Text(
-                              error ?? 'Added to cart',
-                            ),
-                            backgroundColor:
-                                error != null ? _dangerColor : _primaryColor,
+                            content: Text(error ?? 'Added to cart'),
+                            backgroundColor: error != null
+                                ? _dangerColor
+                                : _primaryColor,
                           ),
                         );
                     },

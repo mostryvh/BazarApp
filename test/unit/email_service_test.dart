@@ -26,6 +26,30 @@ void main() {
     );
   });
 
+  test(
+    'returns a clear error when a support message cannot reach the network',
+    () async {
+      final error = await HttpOverrides.runZoned(
+        () => EmailService.sendSupportMessage(
+          customerEmail: 'reader@example.com',
+          message: 'I need help with an order.',
+        ),
+        createHttpClient: (_) => _FailingHttpClient(),
+      );
+
+      expect(error, contains('connection'));
+    },
+  );
+
+  test('validates support message fields before sending', () async {
+    final error = await EmailService.sendSupportMessage(
+      customerEmail: ' ',
+      message: ' ',
+    );
+
+    expect(error, 'Enter your email address and message.');
+  });
+
   test('handles a network failure without throwing', () async {
     await HttpOverrides.runZoned(
       () => expectLater(
@@ -43,19 +67,23 @@ void main() {
   });
 
   test('handles a request timeout without throwing', () async {
-    await HttpOverrides.runZoned(
-      () => expectLater(
-        EmailService.sendOrderEmail(
-          to: 'reader@example.com',
-          customerName: 'Test Customer',
-          orderId: 'test-order',
-          status: 'pending',
-          type: 'created',
-        ),
-        completes,
-      ),
-      createHttpClient: (_) => _HangingHttpClient(),
-    );
+    final supportError = await HttpOverrides.runZoned(() async {
+      final orderEmail = EmailService.sendOrderEmail(
+        to: 'reader@example.com',
+        customerName: 'Test Customer',
+        orderId: 'test-order',
+        status: 'pending',
+        type: 'created',
+      );
+      final error = await EmailService.sendSupportMessage(
+        customerEmail: 'reader@example.com',
+        message: 'I need help with an order.',
+      );
+      await orderEmail;
+      return error;
+    }, createHttpClient: (_) => _HangingHttpClient());
+
+    expect(supportError, contains('timed out'));
   });
 }
 
