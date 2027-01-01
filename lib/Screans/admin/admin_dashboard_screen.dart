@@ -34,6 +34,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _role == 'admin' ||
       (_role == 'staff' && _permissions.contains('authors'));
 
+  bool get _canManageCategories => _role == 'super_admin' || _role == 'admin';
+
   bool get _canManageOffers =>
       _role == 'super_admin' ||
       _role == 'admin' ||
@@ -274,6 +276,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       onTap: () => NavigationHelper.goTo(
                         context,
                         AppRoutes.adminAuthors,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_canManageCategories) ...[
+                    _QuickActionCard(
+                      title: 'Manage Categories',
+                      subtitle: 'Add, edit, or remove book categories',
+                      icon: Icons.category_outlined,
+                      onTap: () => NavigationHelper.goTo(
+                        context,
+                        AppRoutes.adminCategories,
                       ),
                     ),
                     const SizedBox(height: 12),

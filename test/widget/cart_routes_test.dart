@@ -64,6 +64,8 @@ void main() {
       AppRoutes.signUp,
       AppRoutes.success,
       AppRoutes.search,
+      AppRoutes.category,
+      AppRoutes.authorDetails,
       AppRoutes.myAcount,
       AppRoutes.favorites,
       AppRoutes.orderHistory,
@@ -71,6 +73,7 @@ void main() {
       AppRoutes.adminDashboard,
       AppRoutes.manageTeam,
       AppRoutes.adminBooks,
+      AppRoutes.adminCategories,
       AppRoutes.adminAuthors,
       AppRoutes.adminOffers,
       AppRoutes.adminOrders,
@@ -89,6 +92,13 @@ void main() {
 }
 
 class _FakeBuildContext implements BuildContext {
+  @override
+  T? dependOnInheritedWidgetOfExactType<T extends InheritedWidget>({
+    Object? aspect,
+  }) {
+    return null;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

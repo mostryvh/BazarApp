@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
+import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -155,13 +156,31 @@ class BookDetailsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    author.isNotEmpty ? 'by $author' : 'Unknown Author',
-                    style: const TextStyle(
-                      fontFamily: 'Roboto',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 15,
-                      color: _subtitleColor,
+                  InkWell(
+                    onTap: author.isEmpty
+                        ? null
+                        : () => Navigator.pushNamed(
+                            context,
+                            AppRoutes.authorDetails,
+                            arguments: {'authorName': author},
+                          ),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Text(
+                        author.isNotEmpty ? 'by $author' : 'Unknown Author',
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                          color: author.isNotEmpty
+                              ? _primaryColor
+                              : _subtitleColor,
+                          decoration: author.isNotEmpty
+                              ? TextDecoration.underline
+                              : TextDecoration.none,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),

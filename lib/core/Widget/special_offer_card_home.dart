@@ -5,6 +5,7 @@ class SpecialOffer extends StatelessWidget {
   final String discount;
   final String imagePath;
   final String imageUrl;
+  final VoidCallback? onOrderNow;
 
   const SpecialOffer({
     super.key,
@@ -12,6 +13,7 @@ class SpecialOffer extends StatelessWidget {
     required this.discount,
     this.imagePath = '',
     this.imageUrl = '',
+    this.onOrderNow,
   });
 
   Widget _buildBannerImage() {
@@ -96,7 +98,7 @@ class SpecialOffer extends StatelessWidget {
                   width: 118,
                   height: 36,
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: onOrderNow,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Color(0xFF54408C),
                       shape: RoundedRectangleBorder(

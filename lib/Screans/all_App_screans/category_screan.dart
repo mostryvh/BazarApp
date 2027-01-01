@@ -4,7 +4,14 @@ import 'package:flutter_application_1/Screans/all_App_screans/book_details_scree
 import 'package:flutter_application_1/core/Widget/category_item_card.dart';
 
 class CategoryScrean extends StatefulWidget {
-  const CategoryScrean({super.key});
+  final String initialFilter;
+  final String? initialCategory;
+
+  const CategoryScrean({
+    super.key,
+    this.initialFilter = 'all',
+    this.initialCategory,
+  });
 
   @override
   State<CategoryScrean> createState() => _CategoryScreanState();
@@ -12,6 +19,25 @@ class CategoryScrean extends StatefulWidget {
 
 class _CategoryScreanState extends State<CategoryScrean> {
   String _selectedCategory = 'All';
+  late String _selectedFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    const supportedFilters = {
+      'all',
+      'topOfWeek',
+      'bestVendors',
+      'discounted',
+    };
+    _selectedFilter = supportedFilters.contains(widget.initialFilter)
+        ? widget.initialFilter
+        : 'all';
+    final initialCategory = widget.initialCategory?.trim();
+    if (initialCategory != null && initialCategory.isNotEmpty) {
+      _selectedCategory = initialCategory;
+    }
+  }
 
   double _parseDouble(dynamic value) {
     if (value is num) return value.toDouble();
@@ -22,6 +48,22 @@ class _CategoryScreanState extends State<CategoryScrean> {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  bool _isDiscounted(Map<String, dynamic> data) {
+    final price = _parseDouble(data['price']);
+    final discountPrice = data['discountPrice'];
+    final percent = data['discountPercent'];
+    final parsedDiscountPrice = discountPrice is num
+        ? discountPrice.toDouble()
+        : double.tryParse(discountPrice?.toString() ?? '');
+    final parsedPercent = percent is num
+        ? percent.toDouble()
+        : double.tryParse(percent?.toString() ?? '') ?? 0;
+    return (parsedDiscountPrice != null &&
+            parsedDiscountPrice > 0 &&
+            parsedDiscountPrice < price) ||
+        parsedPercent > 0;
   }
 
   String _formatPrice(double price) {
@@ -125,20 +167,39 @@ class _CategoryScreanState extends State<CategoryScrean> {
 
             final List<String> categories = [
               'All',
-              ...dynamicCategories.toList()..sort(),
+              ...dynamicCategories.toList()
+                ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
             ];
+            final initialCategory = widget.initialCategory?.trim();
+            if (initialCategory != null &&
+                initialCategory.isNotEmpty &&
+                !categories.any(
+                  (category) =>
+                      category.toLowerCase() == initialCategory.toLowerCase(),
+                )) {
+              categories.add(initialCategory);
+            }
 
-            final String activeCategory = categories.contains(_selectedCategory)
-                ? _selectedCategory
-                : 'All';
+            final String activeCategory = categories.firstWhere(
+              (category) =>
+                  category.toLowerCase() == _selectedCategory.toLowerCase(),
+              orElse: () => 'All',
+            );
 
-            final filteredDocs = activeCategory == 'All'
-                ? docs
-                : docs.where((doc) {
-                    final data = doc.data() as Map<String, dynamic>? ?? {};
-                    final cat = (data['category'] as String? ?? '').trim();
-                    return cat == activeCategory;
-                  }).toList();
+            final filteredDocs = docs.where((doc) {
+              final data = doc.data() as Map<String, dynamic>? ?? {};
+              final bookCategory =
+                  (data['category'] as String? ?? '').trim();
+              final categoryMatches = activeCategory == 'All' ||
+                  bookCategory.toLowerCase() == activeCategory.toLowerCase();
+              final sectionMatches = switch (_selectedFilter) {
+                'topOfWeek' => data['isTopOfWeek'] == true,
+                'bestVendors' => data['isBestVendor'] == true,
+                'discounted' => _isDiscounted(data),
+                _ => true,
+              };
+              return categoryMatches && sectionMatches;
+            }).toList();
 
             return Column(
               children: [
@@ -192,6 +253,19 @@ class _CategoryScreanState extends State<CategoryScrean> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                SizedBox(
+                  height: 38,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      _filterChip('All Books', 'all'),
+                      _filterChip('Top of Week', 'topOfWeek'),
+                      _filterChip('Best Vendors', 'bestVendors'),
+                      _filterChip('On Sale', 'discounted'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Expanded(
                   child: filteredDocs.isEmpty
                       ? Center(
@@ -275,6 +349,26 @@ class _CategoryScreanState extends State<CategoryScrean> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, String filter) {
+    final selected = _selectedFilter == filter;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        selectedColor: const Color(0xFFF3F0FA),
+        labelStyle: TextStyle(
+          color: selected ? const Color(0xFF54408C) : const Color(0xFF666666),
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        ),
+        side: BorderSide(
+          color: selected ? const Color(0xFF54408C) : const Color(0xFFE8E8E8),
+        ),
+        onSelected: (_) => setState(() => _selectedFilter = filter),
       ),
     );
   }

@@ -5,6 +5,7 @@ class Authors extends StatelessWidget {
   final String photoUrl;
   final String authorName;
   final String authorClassification;
+  final VoidCallback? onTap;
 
   const Authors({
     super.key,
@@ -12,6 +13,7 @@ class Authors extends StatelessWidget {
     this.photoUrl = '',
     required this.authorName,
     required this.authorClassification,
+    this.onTap,
   });
 
   Widget _buildAvatar() {
@@ -50,40 +52,44 @@ class Authors extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 120,
-      child: Column(
-        children: [
-          _buildAvatar(),
-          SizedBox(height: 12),
-          Text(
-            authorName,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontWeight: FontWeight(500),
-              fontSize: 16,
-              height: 1.5,
-              color: Color(0xFF121212),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 120,
+        child: Column(
+          children: [
+            _buildAvatar(),
+            SizedBox(height: 12),
+            Text(
+              authorName,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontWeight: FontWeight(500),
+                fontSize: 16,
+                height: 1.5,
+                color: Color(0xFF121212),
+              ),
             ),
-          ),
-          SizedBox(height: 6),
-          Text(
-             authorClassification,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Roboto',
-              fontWeight: FontWeight(400),
-              fontSize: 14,
-              height: 1.4,
-              color: Color(0xFFA6A6A6),
+            SizedBox(height: 6),
+            Text(
+              authorClassification,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontWeight: FontWeight(400),
+                fontSize: 14,
+                height: 1.4,
+                color: Color(0xFFA6A6A6),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

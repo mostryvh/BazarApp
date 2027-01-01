@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/profileScrean/profile_screan.dart';
 import 'package:flutter_application_1/Screans/Start_App/splash.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/search_app.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/category_screan.dart';
+import 'package:flutter_application_1/Screans/all_App_screans/author_details_screen.dart';
 import 'package:flutter_application_1/Screans/Start_App/onboarding.dart';
 import 'package:flutter_application_1/Screans/Authentication/log_in_screan.dart';
 import 'package:flutter_application_1/Screans/Authentication/sign_up_screen.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_application_1/Screans/profileScrean/My_Acount.dart';
 import 'package:flutter_application_1/Screans/profileScrean/Order_History.dart';
 import 'package:flutter_application_1/Screans/profileScrean/Your_Favorites.dart';
 import 'package:flutter_application_1/Screans/admin/admin_dashboard_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_categories_screen.dart';
 import 'package:flutter_application_1/Screans/admin/manage_team_screen.dart';
 import 'package:flutter_application_1/Screans/admin/admin_books_screen.dart';
 import 'package:flutter_application_1/Screans/admin/admin_authors_screen.dart';
@@ -32,6 +35,8 @@ class AppRoutes {
   static String signUp = "SignUp";
   static String success = "SucssesSing";
   static String search = "search";
+  static String category = "category";
+  static String authorDetails = "authorDetails";
   static String myAcount = "MyAcount";
   static String favorites = "YourFavorites";
   static String orderHistory = "OrderHistory";
@@ -39,6 +44,7 @@ class AppRoutes {
   static String adminDashboard = "adminDashboard";
   static String manageTeam = "manageTeam";
   static String adminBooks = "adminBooks";
+  static String adminCategories = "adminCategories";
   static String adminAuthors = "adminAuthors";
   static String adminOffers = "adminOffers";
   static String adminOrders = "adminOrders";
@@ -57,6 +63,22 @@ class AppRoutes {
       signUp: (_) => SignUpScreen(),
       success: (_) => SucssesSing(),
       search: (_) => SearchScreen(),
+      category: (context) {
+        final arguments = ModalRoute.of(context)?.settings.arguments;
+        final args = arguments is Map ? arguments : const <String, dynamic>{};
+        return CategoryScrean(
+          initialFilter: args['filter']?.toString() ?? 'all',
+          initialCategory: args['category']?.toString(),
+        );
+      },
+      authorDetails: (context) {
+        final arguments = ModalRoute.of(context)?.settings.arguments;
+        final args = arguments is Map ? arguments : const <String, dynamic>{};
+        return AuthorDetailsScreen(
+          authorId: args['authorId']?.toString(),
+          authorName: args['authorName']?.toString() ?? '',
+        );
+      },
       myAcount: (_) => MyAcount(),
       favorites: (_) => YourFavorites(),
       orderHistory: (_) => OrderHistory(),
@@ -64,6 +86,7 @@ class AppRoutes {
       adminDashboard: (_) => const AdminDashboardScreen(),
       manageTeam: (_) => const ManageTeamScreen(),
       adminBooks: (_) => const AdminBooksScreen(),
+      adminCategories: (_) => const AdminCategoriesScreen(),
       adminAuthors: (_) => const AdminAuthorsScreen(),
       adminOffers: (_) => const AdminOffersScreen(),
       adminOrders: (_) => const AdminOrdersScreen(),
