@@ -173,3 +173,7 @@ flutter analyze
 | Home (Dark Mode) | Category (Light Mode) | Admin Dashboard |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/home-dark.jpg" alt="Home Screen Dark Mode" width="240" /> | <img src="docs/screenshots/category-light.jpg" alt="Category Screen Light Mode" width="240" /> | <img src="docs/screenshots/admin-dashboard.jpg" alt="Admin Dashboard" width="240" /> |
+
+| BazarApp-diagram |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/BazarApp-diagram.png" alt="BazarApp-diagram" width="240" /> | 
