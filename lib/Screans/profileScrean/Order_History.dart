@@ -1,18 +1,28 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
 import 'package:intl/intl.dart';
 
-class OrderHistory extends StatelessWidget {
-  const OrderHistory({super.key});
+class OrderHistory extends StatefulWidget {
+  final bool showBottomNavigationBar;
 
-  static const Color _primaryColor = Color(0xFF54408C);
-  static const Color _primaryLightColor = Color(0xFFF3F0FA);
-  static const Color _backgroundColor = Color(0xFFFFFFFF);
-  static const Color _borderColor = Color(0xFFE8E8E8);
-  static const Color _textColor = Color(0xFF121212);
-  static const Color _subtitleColor = Color(0xFFA6A6A6);
+  const OrderHistory({super.key, this.showBottomNavigationBar = false});
+
+  @override
+  State<OrderHistory> createState() => _OrderHistoryState();
+}
+
+class _OrderHistoryState extends State<OrderHistory> {
+  Color get _primaryColor => Theme.of(context).colorScheme.primary;
+  Color get _primaryLightColor =>
+      Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.surfaceContainerHighest
+      : const Color(0xFFF3F0FA);
+  Color get _backgroundColor => Theme.of(context).colorScheme.surface;
+  Color get _borderColor => Theme.of(context).dividerColor;
+  Color get _textColor => Theme.of(context).colorScheme.onSurface;
+  Color get _subtitleColor => Theme.of(context).colorScheme.onSurfaceVariant;
   static const Color _dangerColor = Color(0xFFEF5A56);
   static const Color _successColor = Color(0xFF1E8E4E);
 
@@ -54,11 +64,11 @@ class OrderHistory extends StatelessWidget {
       case 'shipped':
         return _primaryLightColor;
       case 'delivered':
-        return const Color(0xFFE8F7EE);
+        return Theme.of(context).colorScheme.tertiaryContainer;
       case 'cancelled':
-        return const Color(0xFFFDECEC);
+        return Theme.of(context).colorScheme.errorContainer;
       default:
-        return const Color(0xFFF3F3F3);
+        return Theme.of(context).colorScheme.surfaceContainerHighest;
     }
   }
 
@@ -87,8 +97,8 @@ class OrderHistory extends StatelessWidget {
         total += rawQty is int
             ? rawQty
             : (rawQty is num
-                ? rawQty.toInt()
-                : (int.tryParse(rawQty?.toString() ?? '') ?? 1));
+                  ? rawQty.toInt()
+                  : (int.tryParse(rawQty?.toString() ?? '') ?? 1));
       }
     }
     return total;
@@ -159,8 +169,8 @@ class OrderHistory extends StatelessWidget {
                       color: index == _timelineSteps.length - 1
                           ? Colors.transparent
                           : (index < activeIndex
-                              ? _primaryColor
-                              : _borderColor),
+                                ? _primaryColor
+                                : _borderColor),
                     ),
                   ),
                 ],
@@ -223,7 +233,7 @@ class OrderHistory extends StatelessWidget {
                   children: [
                     Text(
                       'Order #$shortId',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Open Sans',
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
@@ -255,7 +265,7 @@ class OrderHistory extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     dateStr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Roboto',
                       fontSize: 12,
                       color: _subtitleColor,
@@ -265,7 +275,7 @@ class OrderHistory extends StatelessWidget {
                 const SizedBox(height: 18),
                 _buildStatusTimeline(status),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Items',
                   style: TextStyle(
                     fontFamily: 'Open Sans',
@@ -276,8 +286,7 @@ class OrderHistory extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 ...items.map((raw) {
-                  final item =
-                      raw is Map ? Map<String, dynamic>.from(raw) : {};
+                  final item = raw is Map ? Map<String, dynamic>.from(raw) : {};
                   final title = (item['title'] as String? ?? 'Book').trim();
                   final coverUrl = (item['coverUrl'] as String? ?? '').trim();
                   final price = _parseNum(item['price']);
@@ -299,13 +308,13 @@ class OrderHistory extends StatelessWidget {
                                     width: 44,
                                     height: 60,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Icon(
+                                    errorBuilder: (_, _, _) => Icon(
                                       Icons.menu_book_rounded,
                                       color: _primaryColor,
                                       size: 20,
                                     ),
                                   )
-                                : const Icon(
+                                : Icon(
                                     Icons.menu_book_rounded,
                                     color: _primaryColor,
                                     size: 20,
@@ -321,7 +330,7 @@ class OrderHistory extends StatelessWidget {
                                 title,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
@@ -331,7 +340,7 @@ class OrderHistory extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 'Qty: $qty × ${_formatPrice(price)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Roboto',
                                   fontSize: 12,
                                   color: _subtitleColor,
@@ -342,7 +351,7 @@ class OrderHistory extends StatelessWidget {
                         ),
                         Text(
                           _formatPrice(price * qty),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Open Sans',
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -353,59 +362,60 @@ class OrderHistory extends StatelessWidget {
                     ),
                   );
                 }),
-                if (address.isNotEmpty || phone.isNotEmpty || notes.isNotEmpty)
-                  ...[
-                    const Divider(color: _borderColor),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Delivery Address',
+                if (address.isNotEmpty ||
+                    phone.isNotEmpty ||
+                    notes.isNotEmpty) ...[
+                  Divider(color: _borderColor),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Delivery Address',
+                    style: TextStyle(
+                      fontFamily: 'Open Sans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: _textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (address.isNotEmpty)
+                    Text(
+                      address,
                       style: TextStyle(
-                        fontFamily: 'Open Sans',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontFamily: 'Roboto',
+                        fontSize: 13,
                         color: _textColor,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    if (address.isNotEmpty)
-                      Text(
-                        address,
-                        style: const TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 13,
-                          color: _textColor,
-                        ),
+                  if (phone.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Phone: $phone',
+                      style: TextStyle(
+                        fontFamily: 'Roboto',
+                        fontSize: 13,
+                        color: _subtitleColor,
                       ),
-                    if (phone.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Phone: $phone',
-                        style: const TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 13,
-                          color: _subtitleColor,
-                        ),
-                      ),
-                    ],
-                    if (notes.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Notes: $notes',
-                        style: const TextStyle(
-                          fontFamily: 'Roboto',
-                          fontSize: 13,
-                          color: _subtitleColor,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
+                  if (notes.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Notes: $notes',
+                      style: TextStyle(
+                        fontFamily: 'Roboto',
+                        fontSize: 13,
+                        color: _subtitleColor,
+                      ),
+                    ),
+                  ],
+                ],
                 const SizedBox(height: 12),
-                const Divider(color: _borderColor),
+                Divider(color: _borderColor),
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Subtotal',
                       style: TextStyle(
                         fontFamily: 'Roboto',
@@ -415,7 +425,7 @@ class OrderHistory extends StatelessWidget {
                     ),
                     Text(
                       _formatPrice(subtotal),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Open Sans',
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -433,7 +443,7 @@ class OrderHistory extends StatelessWidget {
                         discountCode.isNotEmpty
                             ? 'Discount ($discountCode)'
                             : 'Discount',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Roboto',
                           fontSize: 13,
                           color: _subtitleColor,
@@ -441,7 +451,7 @@ class OrderHistory extends StatelessWidget {
                       ),
                       Text(
                         '-${_formatPrice(discountAmount)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Open Sans',
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -455,7 +465,7 @@ class OrderHistory extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Total',
                       style: TextStyle(
                         fontFamily: 'Open Sans',
@@ -466,7 +476,7 @@ class OrderHistory extends StatelessWidget {
                     ),
                     Text(
                       _formatPrice(total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Open Sans',
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -493,13 +503,11 @@ class OrderHistory extends StatelessWidget {
         backgroundColor: _backgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: _textColor),
-          onPressed: () {
-            NavigationHelper.goBack(context);
-          },
-        ),
-        title: const Text(
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: Theme.of(context).colorScheme.onSurface)
+            : null,
+        title: Text(
           "Order History",
           style: TextStyle(
             fontFamily: 'Open Sans',
@@ -510,14 +518,14 @@ class OrderHistory extends StatelessWidget {
           ),
         ),
         centerTitle: true,
-        bottom: const PreferredSize(
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: _borderColor),
         ),
       ),
       body: SafeArea(
         child: user == null
-            ? const Center(
+            ? Center(
                 child: Text(
                   'Please sign in to view your orders.',
                   style: TextStyle(
@@ -535,13 +543,13 @@ class OrderHistory extends StatelessWidget {
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting &&
                       !snapshot.hasData) {
-                    return const Center(
+                    return Center(
                       child: CircularProgressIndicator(color: _primaryColor),
                     );
                   }
 
                   if (snapshot.hasError) {
-                    return const Center(
+                    return Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
@@ -565,15 +573,17 @@ class OrderHistory extends StatelessWidget {
                     final bData = b.data() as Map<String, dynamic>? ?? {};
                     final aTime = aData['createdAt'];
                     final bTime = bData['createdAt'];
-                    final aMs =
-                        aTime is Timestamp ? aTime.millisecondsSinceEpoch : 0;
-                    final bMs =
-                        bTime is Timestamp ? bTime.millisecondsSinceEpoch : 0;
+                    final aMs = aTime is Timestamp
+                        ? aTime.millisecondsSinceEpoch
+                        : 0;
+                    final bMs = bTime is Timestamp
+                        ? bTime.millisecondsSinceEpoch
+                        : 0;
                     return bMs.compareTo(aMs);
                   });
 
                   if (docs.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Column(
@@ -626,8 +636,9 @@ class OrderHistory extends StatelessWidget {
                                   .toLowerCase();
                           final total = _parseNum(data['totalPrice']);
                           final rawItems = data['items'];
-                          final items =
-                              rawItems is List ? rawItems : const <dynamic>[];
+                          final items = rawItems is List
+                              ? rawItems
+                              : const <dynamic>[];
                           final itemCount = _totalItemsCount(items);
                           final dateStr = _formatDate(data['createdAt']);
 
@@ -656,7 +667,7 @@ class OrderHistory extends StatelessWidget {
                                       children: [
                                         Text(
                                           'Order #$shortId',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Open Sans',
                                             fontWeight: FontWeight.w700,
                                             fontSize: 15,
@@ -670,8 +681,9 @@ class OrderHistory extends StatelessWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: _statusBgColor(status),
-                                            borderRadius:
-                                                BorderRadius.circular(20),
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
                                           ),
                                           child: Text(
                                             status.toUpperCase(),
@@ -689,7 +701,7 @@ class OrderHistory extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       Text(
                                         dateStr,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontFamily: 'Roboto',
                                           fontSize: 12,
                                           color: _subtitleColor,
@@ -703,7 +715,7 @@ class OrderHistory extends StatelessWidget {
                                       children: [
                                         Text(
                                           '$itemCount ${itemCount == 1 ? 'item' : 'items'}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Roboto',
                                             fontSize: 13,
                                             color: _subtitleColor,
@@ -713,7 +725,7 @@ class OrderHistory extends StatelessWidget {
                                           children: [
                                             Text(
                                               _formatPrice(total),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontFamily: 'Open Sans',
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 15,
@@ -721,7 +733,7 @@ class OrderHistory extends StatelessWidget {
                                               ),
                                             ),
                                             const SizedBox(width: 4),
-                                            const Icon(
+                                            Icon(
                                               Icons.chevron_right_rounded,
                                               size: 18,
                                               color: _subtitleColor,
@@ -742,6 +754,9 @@ class OrderHistory extends StatelessWidget {
                 },
               ),
       ),
+      bottomNavigationBar: widget.showBottomNavigationBar
+          ? const MainNavigationBar(currentIndex: 3)
+          : null,
     );
   }
 }

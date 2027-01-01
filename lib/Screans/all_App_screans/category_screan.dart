@@ -6,16 +6,20 @@ import 'package:flutter_application_1/core/Widget/book_loading_shimmer.dart';
 import 'package:flutter_application_1/core/Widget/category_item_card.dart';
 import 'package:flutter_application_1/core/Widget/staggered_fade_slide.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
-import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
+import 'package:flutter_application_1/core/Widget/app_bar_settings_actions.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
+import 'package:flutter_application_1/core/Widget/main_search_bar.dart';
 
 class CategoryScrean extends StatefulWidget {
   final String initialFilter;
   final String? initialCategory;
+  final bool showBottomNavigationBar;
 
   const CategoryScrean({
     super.key,
     this.initialFilter = 'all',
     this.initialCategory,
+    this.showBottomNavigationBar = false,
   });
 
   @override
@@ -75,18 +79,18 @@ class _CategoryScreanState extends State<CategoryScrean> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final colors = Theme.of(context).colorScheme;
+    final onSurface = colors.onSurface;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          tooltip: strings.text('Search books'),
-          onPressed: () => NavigationHelper.goTo(context, AppRoutes.search),
-          icon: Icon(Icons.search, color: onSurface, size: 24),
-        ),
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: colors.onSurface)
+            : null,
         title: Text(
           strings.text('Category'),
           style: TextStyle(
@@ -98,11 +102,23 @@ class _CategoryScreanState extends State<CategoryScrean> {
           ),
         ),
         actions: [
+          const AppBarSettingsActions(),
           IconButton(
             onPressed: () {},
             icon: Icon(Icons.notifications, color: onSurface, size: 24),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: MainSearchBar(
+            hint: strings.text('Search books'),
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.search,
+              arguments: const {'activeTabIndex': 1},
+            ),
+          ),
+        ),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -125,25 +141,25 @@ class _CategoryScreanState extends State<CategoryScrean> {
                     }
 
                     if (snapshot.hasError) {
-                      return const Center(
+                      return Center(
                         child: Padding(
-                          padding: EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.error_outline_rounded,
                                 size: 48,
-                                color: Color(0xFFA6A6A6),
+                                color: colors.onSurfaceVariant,
                               ),
-                              SizedBox(height: 10),
+                              const SizedBox(height: 10),
                               Text(
                                 'Could not load books. Please try again.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Roboto',
                                   fontSize: 14,
-                                  color: Color(0xFF666666),
+                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -250,8 +266,8 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                               ? FontWeight.bold
                                               : FontWeight.normal,
                                           color: isSelected
-                                              ? const Color(0xFF121212)
-                                              : const Color(0xFFA6A6A6),
+                                              ? colors.onSurface
+                                              : colors.onSurfaceVariant,
                                         ),
                                       ),
                                       if (isSelected) ...[
@@ -260,7 +276,7 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                           height: 2,
                                           width: 15,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF54408C),
+                                            color: colors.primary,
                                             borderRadius: BorderRadius.circular(
                                               2,
                                             ),
@@ -296,10 +312,10 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.menu_book_outlined,
                                           size: 48,
-                                          color: Color(0xFFA6A6A6),
+                                          color: colors.onSurfaceVariant,
                                         ),
                                         const SizedBox(height: 10),
                                         Text(
@@ -307,10 +323,10 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                               ? 'No books available yet.'
                                               : 'No books found in "$activeCategory".',
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Roboto',
                                             fontSize: 14,
-                                            color: Color(0xFF666666),
+                                            color: colors.onSurfaceVariant,
                                           ),
                                         ),
                                       ],
@@ -401,6 +417,7 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                                             description,
                                                         stock: stock,
                                                         coverUrl: coverUrl,
+                                                        activeTabIndex: 1,
                                                       ),
                                                 ),
                                               );
@@ -421,23 +438,27 @@ class _CategoryScreanState extends State<CategoryScrean> {
           );
         },
       ),
+      bottomNavigationBar: widget.showBottomNavigationBar
+          ? const MainNavigationBar(currentIndex: 1)
+          : null,
     );
   }
 
   Widget _filterChip(String label, String filter) {
     final selected = _selectedFilter == filter;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
         label: Text(label),
         selected: selected,
-        selectedColor: const Color(0xFFF3F0FA),
+        selectedColor: colors.surfaceContainerHighest,
         labelStyle: TextStyle(
-          color: selected ? const Color(0xFF54408C) : const Color(0xFF666666),
+          color: selected ? colors.primary : colors.onSurfaceVariant,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
         ),
         side: BorderSide(
-          color: selected ? const Color(0xFF54408C) : const Color(0xFFE8E8E8),
+          color: selected ? colors.primary : Theme.of(context).dividerColor,
         ),
         onSelected: (_) => setState(() => _selectedFilter = filter),
       ),

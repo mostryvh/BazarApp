@@ -45,7 +45,7 @@ class EmailService {
       final response = await http
           .post(
             Uri.parse(trimmedUrl),
-            headers: const {'Content-Type': 'application/json'},
+            headers: const {'Content-Type': 'text/plain;charset=utf-8'},
             body: jsonEncode({
               'to': trimmedTo,
               'customerName': customerName,
@@ -96,7 +96,7 @@ class EmailService {
       final response = await http
           .post(
             Uri.parse(trimmedUrl),
-            headers: const {'Content-Type': 'application/json'},
+            headers: const {'Content-Type': 'text/plain;charset=utf-8'},
             body: jsonEncode({
               'to': supportEmail,
               'customerEmail': trimmedCustomerEmail,

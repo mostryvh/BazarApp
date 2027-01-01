@@ -1,22 +1,34 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
+import 'package:flutter_application_1/core/helpers/app_strings.dart';
 
 class SearchScreen extends StatefulWidget {
   final bool autofocus;
+  final bool showBottomNavigationBar;
+  final int activeTabIndex;
 
-  const SearchScreen({super.key, this.autofocus = true});
+  const SearchScreen({
+    super.key,
+    this.autofocus = true,
+    this.showBottomNavigationBar = false,
+    this.activeTabIndex = 0,
+  });
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  static const Color _primaryColor = Color(0xFF54408C);
-  static const Color _primaryLightColor = Color(0xFFF3F0FA);
-  static const Color _borderColor = Color(0xFFE8E8E8);
-  static const Color _textColor = Color(0xFF121212);
-  static const Color _subtitleColor = Color(0xFFA6A6A6);
+  Color get _primaryColor => Theme.of(context).colorScheme.primary;
+  Color get _primaryLightColor =>
+      Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.surfaceContainerHighest
+      : const Color(0xFFF3F0FA);
+  Color get _borderColor => Theme.of(context).dividerColor;
+  Color get _textColor => Theme.of(context).colorScheme.onSurface;
+  Color get _subtitleColor => Theme.of(context).colorScheme.onSurfaceVariant;
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -55,12 +67,12 @@ class _SearchScreenState extends State<SearchScreen> {
         height: 76,
         color: _primaryLightColor,
         child: coverUrl.isEmpty
-            ? const Icon(Icons.menu_book_rounded, color: _primaryColor)
+            ? Icon(Icons.menu_book_rounded, color: _primaryColor)
             : Image.network(
                 coverUrl,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) =>
-                    const Icon(Icons.menu_book_rounded, color: _primaryColor),
+                    Icon(Icons.menu_book_rounded, color: _primaryColor),
               ),
       ),
     );
@@ -68,21 +80,27 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final strings = AppStrings.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: colors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
-          'Search',
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: colors.onSurface)
+            : null,
+        title: Text(
+          strings.text('Search'),
           style: TextStyle(
             fontFamily: 'Open Sans',
             fontWeight: FontWeight.w700,
             color: _textColor,
           ),
         ),
-        bottom: const PreferredSize(
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: _borderColor),
         ),
@@ -99,7 +117,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Search books, authors, or categories',
-                  prefixIcon: const Icon(Icons.search, color: _primaryColor),
+                  prefixIcon: Icon(Icons.search, color: _primaryColor),
                   suffixIcon: _searchQuery.isEmpty
                       ? null
                       : IconButton(
@@ -108,24 +126,24 @@ class _SearchScreenState extends State<SearchScreen> {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
-                          icon: const Icon(Icons.close),
+                          icon: Icon(
+                            Icons.close,
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                   filled: true,
-                  fillColor: const Color(0xFFF9F9F9),
+                  fillColor: colors.surfaceContainerLow,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: _borderColor),
+                    borderSide: BorderSide(color: _borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: _borderColor),
+                    borderSide: BorderSide(color: _borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: _primaryColor,
-                      width: 1.5,
-                    ),
+                    borderSide: BorderSide(color: _primaryColor, width: 1.5),
                   ),
                 ),
               ),
@@ -138,12 +156,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting &&
                       !snapshot.hasData) {
-                    return const Center(
+                    return Center(
                       child: CircularProgressIndicator(color: _primaryColor),
                     );
                   }
                   if (snapshot.hasError) {
-                    return const Center(
+                    return Center(
                       child: Text(
                         'Could not load books. Please try again.',
                         style: TextStyle(color: _subtitleColor),
@@ -151,7 +169,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     );
                   }
                   if (_searchQuery.trim().isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Text(
                         'Search by book title, author, or category.',
                         textAlign: TextAlign.center,
@@ -164,7 +182,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       .where((doc) => _matchesSearch(doc.data()))
                       .toList();
                   if (results.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Text(
                         'No matching books found.',
                         style: TextStyle(color: _subtitleColor),
@@ -176,7 +194,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                     itemCount: results.length,
                     separatorBuilder: (_, _) =>
-                        const Divider(height: 18, color: _borderColor),
+                        Divider(height: 18, color: _borderColor),
                     itemBuilder: (context, index) {
                       final doc = results[index];
                       final data = doc.data();
@@ -195,7 +213,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         leading: _buildBookCover(coverUrl),
                         title: Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Open Sans',
                             fontWeight: FontWeight.w600,
                             color: _textColor,
@@ -206,9 +224,9 @@ class _SearchScreenState extends State<SearchScreen> {
                             if (author.isNotEmpty) author,
                             if (category.isNotEmpty) category,
                           ].join(' • '),
-                          style: const TextStyle(color: _subtitleColor),
+                          style: TextStyle(color: _subtitleColor),
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.chevron_right_rounded,
                           color: _subtitleColor,
                         ),
@@ -227,6 +245,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                         .trim(),
                                 stock: _parseStock(data['stock']),
                                 coverUrl: coverUrl,
+                                activeTabIndex: widget.activeTabIndex,
                               ),
                             ),
                           );
@@ -240,6 +259,9 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
       ),
+      bottomNavigationBar: widget.showBottomNavigationBar
+          ? MainNavigationBar(currentIndex: widget.activeTabIndex)
+          : null,
     );
   }
 }

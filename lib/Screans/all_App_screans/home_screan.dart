@@ -7,6 +7,8 @@ import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
+import 'package:flutter_application_1/core/Widget/app_bar_settings_actions.dart';
+import 'package:flutter_application_1/core/Widget/main_search_bar.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
 import 'package:flutter_application_1/core/Widget/section_header_home.dart';
 import 'package:flutter_application_1/core/Widget/book_card_home.dart';
@@ -174,7 +176,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const CartScreen()),
+      MaterialPageRoute(
+        builder: (_) => const CartScreen(showBottomNavigationBar: true),
+      ),
     );
   }
 
@@ -319,6 +323,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 description: description,
                 stock: _parseInt(data['stock']),
                 coverUrl: coverUrl,
+                activeTabIndex: 0,
               ),
             ),
           );
@@ -386,11 +391,6 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          tooltip: strings.text('Search books'),
-          onPressed: () => NavigationHelper.goTo(context, AppRoutes.search),
-          icon: Icon(Icons.search, color: onSurface, size: 24),
-        ),
         title: Text(
           strings.text('Home'),
           style: TextStyle(
@@ -401,6 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         actions: [
+          const AppBarSettingsActions(),
           Builder(
             builder: (context) {
               final user = FirebaseAuth.instance.currentUser;
@@ -446,6 +447,17 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(68),
+          child: MainSearchBar(
+            hint: strings.text('Search books'),
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.search,
+              arguments: const {'activeTabIndex': 0},
+            ),
+          ),
+        ),
       ),
 
       body: LayoutBuilder(
@@ -725,6 +737,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     arguments: {
                                       'authorId': doc.id,
                                       'authorName': name,
+                                      'activeTabIndex': 0,
                                     },
                                   ),
                                 );

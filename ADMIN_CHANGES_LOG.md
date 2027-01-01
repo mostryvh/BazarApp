@@ -2,6 +2,17 @@
 
 هذا الملف يوثّق كل الملفات الجديدة والتعديلات التي تمت على الملفات الموجودة أثناء تنفيذ لوحة المدير لتطبيق **BazarApp**، مع تضمين الكود قبل/بعد وطريقة التراجع السريع (**Rollback**) لكل تعديل.
 
+## سجل إصلاحات الواجهة والتنقل والبريد على الويب
+
+- عُدّل `EmailService` لإرسال JSON باستخدام `Content-Type: text/plain;charset=utf-8` لتفادي CORS preflight في Flutter Web مع Google Apps Script، مع اختبارات HTTP محلية للرأس وجسم JSON في رسائل الدعم والطلبات.
+- نُقلت مفاتيح تغيير اللغة والثيم إلى AppBars في Home وCategory وCart وProfile، وأزيلت خياراتها من محتوى Profile. أضيف شريط بحث أسفل AppBar في Home وCategory، ويفتح البحث تلقائيًا مع دعم عنوان الكتاب والمؤلف والتصنيف.
+- استُبدلت الألوان الثابتة المرتبطة بالأسطح والنصوص والحقول في Search وCategory وبطاقة التصنيف وCart وCheckout وOrder History وHelp Center بألوان Theme المناسبة. أضيفت BackButtons بلون `colorScheme.onSurface` للصفحات الفرعية المطلوبة.
+- أُضيف `MainNavigationCubit` و`MainNavigationBar` مشتركان؛ يظلان ظاهرين على صفحات التصفح الفرعية الأساسية مع تحديد التبويب النشط وإرجاع المستخدم إلى Main عند اختيار تبويب، ولا يظهر شريط ثانٍ داخل تبويبات Main.
+- **الاختبارات:** `flutter test` — 36/36 PASS؛ اختبارات تغير اللغة/الثيم، HTTP محلي لرأسي Apps Script، وقياسات UI بعرضي 360 و1280 في Light/Dark.
+- **التحليل:** `flutter analyze` — 0 Errors و0 Warnings؛ 4 Infos فقط لأسماء `Help_Center.dart` و`My_Acount.dart` و`Your_Favorites.dart` و`order_History.dart`. لم تتم إعادة تسميتها. يعيد الأمر رمز خروج 1 لهذه الـInfos.
+- `git diff --check` نظيف. لم تُستخدم Firestore أو خدمة بريد حقيقية خلال التحقق، ولم تُنشأ بيانات اختبار خارجية.
+- روابط WhatsApp/Telegram لا تُفتح ببيانات غير صالحة: الرقم الوارد كان القيمة المقنّعة `xxxxxxxxxx`، واسم مستخدم Telegram غير متوفر؛ تظل رسالة إعداد جهة التواصل ظاهرة لحين توفير قيم فعلية.
+
 ## سجل المرحلة 1 — الأجزاء 1A و1B و1C
 
 - **التاريخ:** 2027-01-01

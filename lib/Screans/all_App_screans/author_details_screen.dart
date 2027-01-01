@@ -1,12 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
 
 class AuthorDetailsScreen extends StatefulWidget {
   final String? authorId;
   final String authorName;
+  final int activeTabIndex;
 
-  const AuthorDetailsScreen({super.key, this.authorId, this.authorName = ''});
+  const AuthorDetailsScreen({
+    super.key,
+    this.authorId,
+    this.authorName = '',
+    this.activeTabIndex = 0,
+  });
 
   @override
   State<AuthorDetailsScreen> createState() => _AuthorDetailsScreenState();
@@ -107,16 +114,20 @@ class _AuthorDetailsScreenState extends State<AuthorDetailsScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: Theme.of(context).colorScheme.onSurface)
+            : null,
+        title: Text(
           'Author',
           style: TextStyle(
             fontFamily: 'Open Sans',
             fontWeight: FontWeight.w700,
-            color: _textColor,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         bottom: const PreferredSize(
@@ -290,6 +301,7 @@ class _AuthorDetailsScreenState extends State<AuthorDetailsScreen> {
                                               .trim(),
                                       stock: _parseStock(data['stock']),
                                       coverUrl: cover,
+                                      activeTabIndex: widget.activeTabIndex,
                                     ),
                                   ),
                                 );
@@ -304,6 +316,9 @@ class _AuthorDetailsScreenState extends State<AuthorDetailsScreen> {
             ),
           );
         },
+      ),
+      bottomNavigationBar: MainNavigationBar(
+        currentIndex: widget.activeTabIndex,
       ),
     );
   }

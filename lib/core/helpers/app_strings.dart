@@ -20,6 +20,16 @@ class AppStrings {
     'Cart': 'السلة',
     'Profile': 'الملف الشخصي',
     'Search books': 'ابحث عن الكتب',
+    'Search': 'بحث',
+    'Toggle language': 'تغيير اللغة',
+    'Toggle theme': 'تغيير المظهر',
+    'Could not save your setting. Please try again.':
+        'تعذر حفظ الإعداد. حاول مرة أخرى.',
+    'Search books, authors, or categories': 'ابحث عن كتاب أو مؤلف أو تصنيف',
+    'Search by book title, author, or category.':
+        'ابحث باسم الكتاب أو المؤلف أو التصنيف.',
+    'No matching books found.': 'لم يتم العثور على كتب مطابقة.',
+    'Clear search': 'مسح البحث',
     'Notifications': 'الإشعارات',
     'My Cart': 'سلة التسوق',
     'Your cart is empty': 'سلتك فارغة',
@@ -45,7 +55,5 @@ class AppStrings {
     'Log Out': 'تسجيل الخروج',
     'Cancel': 'إلغاء',
     'Back to Admin Dashboard': 'العودة إلى لوحة الإدارة',
-    'Could not save your setting. Please try again.':
-        'تعذر حفظ الإعداد. حاول مرة أخرى.',
   };
 }

@@ -1,8 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/core/Widget/contact_card.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
 import 'package:flutter_application_1/core/helpers/email_service.dart';
-import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/validators.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -62,7 +62,9 @@ class HelpCenter extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         sendError!,
-                        style: const TextStyle(color: Colors.red),
+                        style: TextStyle(
+                          color: Theme.of(dialogContext).colorScheme.error,
+                        ),
                       ),
                     ),
                   ],
@@ -116,12 +118,12 @@ class HelpCenter extends StatelessWidget {
                         );
                     },
               child: isSending
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 18,
                       width: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Theme.of(dialogContext).colorScheme.onPrimary,
                       ),
                     )
                   : const Text('Send'),
@@ -232,21 +234,21 @@ class HelpCenter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: _primaryColor,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => NavigationHelper.goBack(context),
-        ),
-        title: const Text(
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: Theme.of(context).colorScheme.onSurface)
+            : null,
+        title: Text(
           'Help Center',
           style: TextStyle(
             fontFamily: 'OpenSans',
             fontWeight: FontWeight.w700,
             fontSize: 20,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         centerTitle: true,
@@ -257,7 +259,7 @@ class HelpCenter extends StatelessWidget {
             width: double.infinity,
             color: _primaryColor,
             padding: const EdgeInsets.only(bottom: 32, left: 16, right: 16),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 SizedBox(height: 16),
@@ -267,7 +269,7 @@ class HelpCenter extends StatelessWidget {
                     fontFamily: 'OpenSans',
                     fontWeight: FontWeight.w700,
                     fontSize: 24,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     height: 1.35,
                   ),
                 ),
@@ -318,6 +320,7 @@ class HelpCenter extends StatelessWidget {
           ),
         ],
       ),
+      bottomNavigationBar: const MainNavigationBar(currentIndex: 3),
     );
   }
 }

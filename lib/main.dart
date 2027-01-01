@@ -5,6 +5,7 @@ import 'package:flutter_application_1/core/helpers/app_theme.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:flutter_application_1/cubit/app_settings_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
+import 'package:flutter_application_1/cubit/main_navigation_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -30,6 +31,7 @@ class MyApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => CartCubit()),
         BlocProvider(create: (_) => AppSettingsCubit()),
+        BlocProvider(create: (_) => MainNavigationCubit()),
       ],
       child: BlocBuilder<AppSettingsCubit, AppSettingsState>(
         builder: (context, settings) {

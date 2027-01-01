@@ -16,11 +16,13 @@ class ContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Material(
-      color: Color(0xFFFAFAFA),
+      color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: Color(0xFFF5F5F5), width: 1),
+        side: BorderSide(color: Theme.of(context).dividerColor, width: 1),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
@@ -31,7 +33,7 @@ class ContactCard extends StatelessWidget {
           padding: EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Color(0xFFF5F5F5), width: 1),
+            border: Border.all(color: Theme.of(context).dividerColor, width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,7 +42,7 @@ class ContactCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(shape: BoxShape.circle),
-                child: Icon(icon, color: Color(0xFF513C81), size: 24),
+                child: Icon(icon, color: colors.primary, size: 24),
               ),
 
               Spacer(),
@@ -52,7 +54,7 @@ class ContactCard extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   fontSize: 14,
                   height: 1.4,
-                  color: Color(0xFF121212),
+                  color: colors.onSurface,
                 ),
               ),
 
@@ -68,7 +70,7 @@ class ContactCard extends StatelessWidget {
                     fontWeight: FontWeight.w400,
                     fontSize: 14,
                     height: 1.4,
-                    color: Color(0xFFA6A6A8),
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ),

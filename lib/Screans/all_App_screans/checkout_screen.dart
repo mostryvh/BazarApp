@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_application_1/core/Widget/app_bar_settings_actions.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_application_1/core/helpers/email_service.dart';
@@ -14,20 +16,26 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 class CheckoutScreen extends StatefulWidget {
-  const CheckoutScreen({super.key});
+  final bool showBottomNavigationBar;
+
+  const CheckoutScreen({super.key, this.showBottomNavigationBar = false});
 
   @override
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  static const Color _primaryColor = Color(0xFF54408C);
-  static const Color _primaryLightColor = Color(0xFFF3F0FA);
-  static const Color _backgroundColor = Color(0xFFFFFFFF);
-  static const Color _fieldFillColor = Color(0xFFF9F9F9);
-  static const Color _borderColor = Color(0xFFE8E8E8);
-  static const Color _textColor = Color(0xFF121212);
-  static const Color _subtitleColor = Color(0xFFA6A6A6);
+  Color get _primaryColor => Theme.of(context).colorScheme.primary;
+  Color get _primaryLightColor =>
+      Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.surfaceContainerHighest
+      : const Color(0xFFF3F0FA);
+  Color get _backgroundColor => Theme.of(context).colorScheme.surface;
+  Color get _fieldFillColor =>
+      Theme.of(context).colorScheme.surfaceContainerLow;
+  Color get _borderColor => Theme.of(context).dividerColor;
+  Color get _textColor => Theme.of(context).colorScheme.onSurface;
+  Color get _subtitleColor => Theme.of(context).colorScheme.onSurfaceVariant;
   static const Color _dangerColor = Color(0xFFEF5A56);
   static const Color _successColor = Color(0xFF1E8E4E);
   static const String _cloudName = 'gibdzo1t';
@@ -136,8 +144,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         final name = entry.key.trim();
         if (name.isNotEmpty) fees[name] = _parseAmount(entry.value);
       }
-      final cashOnDeliveryEnabled =
-          data['cashOnDeliveryEnabled'] != false;
+      final cashOnDeliveryEnabled = data['cashOnDeliveryEnabled'] != false;
       final vodafoneCashEnabled = vodafone['enabled'] == true;
       final instaPayEnabled = instaPay['enabled'] == true;
       final enabledMethods = <String>[
@@ -157,8 +164,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _instaPayHandle = (instaPay['handle']?.toString() ?? '').trim();
         _instaPayLink = (instaPay['paymentLink']?.toString() ?? '').trim();
         _defaultShippingFee = _parseAmount(data['defaultShippingFee']);
-        _freeShippingThreshold =
-            _parseOptionalAmount(data['freeShippingThreshold']);
+        _freeShippingThreshold = _parseOptionalAmount(
+          data['freeShippingThreshold'],
+        );
         _governorateShippingFees = fees;
         _selectedGovernorate = fees.containsKey(currentGovernorate)
             ? currentGovernorate
@@ -189,10 +197,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   List<String> get _enabledPaymentMethods => [
-        if (_cashOnDeliveryEnabled) 'cod',
-        if (_vodafoneCashEnabled) 'vodafone_cash',
-        if (_instaPayEnabled) 'instapay',
-      ];
+    if (_cashOnDeliveryEnabled) 'cod',
+    if (_vodafoneCashEnabled) 'vodafone_cash',
+    if (_instaPayEnabled) 'instapay',
+  ];
 
   String _paymentMethodLabel(String method) {
     switch (method) {
@@ -239,7 +247,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Payment details copied.'),
           backgroundColor: _primaryColor,
         ),
@@ -266,18 +274,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _paymentProofUrl = '';
       });
 
-      final request = http.MultipartRequest(
-        'POST',
-        Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload'),
-      )
-        ..fields['upload_preset'] = _uploadPreset
-        ..files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: _paymentProofFileName,
-          ),
-        );
+      final request =
+          http.MultipartRequest(
+              'POST',
+              Uri.parse(
+                'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
+              ),
+            )
+            ..fields['upload_preset'] = _uploadPreset
+            ..files.add(
+              http.MultipartFile.fromBytes(
+                'file',
+                bytes,
+                filename: _paymentProofFileName,
+              ),
+            );
       final response = await request.send();
       final responseBody = await response.stream.bytesToString();
       if (response.statusCode != 200) {
@@ -326,7 +337,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Payment settings are not ready. Please retry.'),
             backgroundColor: _dangerColor,
           ),
@@ -339,7 +350,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Select an available payment method.'),
             backgroundColor: _dangerColor,
           ),
@@ -349,7 +360,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final requiresProof = paymentMethod != 'cod';
     if (requiresProof && _paymentProofUrl.isEmpty) {
       setState(() {
-        _paymentProofError = 'Upload the transfer receipt before placing the order.';
+        _paymentProofError =
+            'Upload the transfer receipt before placing the order.';
       });
       return;
     }
@@ -360,7 +372,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Your cart is empty.'),
             backgroundColor: _dangerColor,
           ),
@@ -400,8 +412,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           final int currentStock = rawStock is int
               ? rawStock
               : (rawStock is num
-                  ? rawStock.toInt()
-                  : (int.tryParse(rawStock?.toString() ?? '') ?? 0));
+                    ? rawStock.toInt()
+                    : (int.tryParse(rawStock?.toString() ?? '') ?? 0));
 
           if (currentStock < item.quantity) {
             throw Exception(
@@ -463,32 +475,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               .doc(user.uid)
               .collection('notifications')
               .add({
-            'orderId': orderRef.id,
-            'title': 'Order #$shortOrderId received',
-            'message':
-                'Your order has been received and is now pending. Payment: ${_paymentMethodLabel(paymentMethod)}.',
-            'type': 'order_created',
-            'isRead': false,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+                'orderId': orderRef.id,
+                'title': 'Order #$shortOrderId received',
+                'message':
+                    'Your order has been received and is now pending. Payment: ${_paymentMethodLabel(paymentMethod)}.',
+                'type': 'order_created',
+                'isRead': false,
+                'createdAt': FieldValue.serverTimestamp(),
+              });
         } catch (e) {
           debugPrint('Notification write warning: $e');
         }
       }
 
       // Send confirmation email via Google Apps Script (safe / non-blocking)
-      unawaited(EmailService.sendOrderEmail(
-        to: customerEmail,
-        customerName: customerName,
-        orderId: shortOrderId,
-        status: 'pending',
-        type: 'order_created',
-        totalPrice: totalPrice,
-        paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus,
-        paymentProofUrl: requiresProof ? _paymentProofUrl : '',
-        shippingFee: shippingFee,
-      ));
+      unawaited(
+        EmailService.sendOrderEmail(
+          to: customerEmail,
+          customerName: customerName,
+          orderId: shortOrderId,
+          status: 'pending',
+          type: 'order_created',
+          totalPrice: totalPrice,
+          paymentMethod: paymentMethod,
+          paymentStatus: paymentStatus,
+          paymentProofUrl: requiresProof ? _paymentProofUrl : '',
+          shippingFee: shippingFee,
+        ),
+      );
 
       cartCubit.clearCart();
 
@@ -509,18 +523,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: _primaryLightColor,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.check_circle_rounded,
                     color: _primaryColor,
                     size: 48,
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Order Placed!',
                   style: TextStyle(
                     fontFamily: 'Open Sans',
@@ -533,7 +547,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 Text(
                   'Your order #$shortOrderId has been received and is now pending.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Roboto',
                     fontSize: 14,
                     color: _subtitleColor,
@@ -551,12 +565,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         borderRadius: BorderRadius.circular(40),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Done',
                       style: TextStyle(
                         fontFamily: 'Open Sans',
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     ),
                   ),
@@ -587,12 +601,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         fontFamily: 'Roboto',
         fontSize: 14,
         color: _subtitleColor,
       ),
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontFamily: 'Roboto',
         fontSize: 14,
         color: _subtitleColor,
@@ -602,19 +616,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _borderColor),
+        borderSide: BorderSide(color: _borderColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _borderColor),
+        borderSide: BorderSide(color: _borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _primaryColor),
+        borderSide: BorderSide(color: _primaryColor),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: _dangerColor),
+        borderSide: BorderSide(color: _dangerColor),
       ),
     );
   }
@@ -631,7 +645,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         elevation: 0,
         centerTitle: true,
         foregroundColor: _textColor,
-        title: const Text(
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: Theme.of(context).colorScheme.onSurface)
+            : null,
+        title: Text(
           'Checkout',
           style: TextStyle(
             fontFamily: 'Open Sans',
@@ -640,7 +658,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             color: _textColor,
           ),
         ),
-        bottom: const PreferredSize(
+        actions: const [AppBarSettingsActions()],
+        bottom: PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, thickness: 1, color: _borderColor),
         ),
@@ -656,7 +675,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Delivery Details',
                       style: TextStyle(
                         fontFamily: 'Open Sans',
@@ -669,8 +688,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     TextFormField(
                       controller: _nameController,
                       enabled: !_isPlacingOrder,
-                      decoration:
-                          _inputDecoration('Full Name *', 'Your full name'),
+                      decoration: _inputDecoration(
+                        'Full Name *',
+                        'Your full name',
+                      ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Full name is required';
@@ -683,8 +704,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       controller: _phoneController,
                       enabled: !_isPlacingOrder,
                       keyboardType: TextInputType.phone,
-                      decoration:
-                          _inputDecoration('Phone Number *', '01xxxxxxxxx'),
+                      decoration: _inputDecoration(
+                        'Phone Number *',
+                        '01xxxxxxxxx',
+                      ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'Phone number is required';
@@ -742,7 +765,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Payment Method',
                       style: TextStyle(
                         fontFamily: 'Open Sans',
@@ -753,7 +776,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     const SizedBox(height: 10),
                     if (_isLoadingPaymentSettings)
-                      const LinearProgressIndicator(color: _primaryColor)
+                      LinearProgressIndicator(color: _primaryColor)
                     else if (_paymentSettingsError != null)
                       Container(
                         width: double.infinity,
@@ -767,17 +790,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           children: [
                             Text(
                               _paymentSettingsError!,
-                              style: const TextStyle(color: _dangerColor),
+                              style: TextStyle(color: _dangerColor),
                             ),
                             TextButton(
                               onPressed: _loadPaymentShippingSettings,
-                              child: const Text('Retry'),
+                              child: Text('Retry'),
                             ),
                           ],
                         ),
                       )
                     else if (_enabledPaymentMethods.isEmpty)
-                      const Text(
+                      Text(
                         'No payment methods are currently available.',
                         style: TextStyle(color: _dangerColor),
                       )
@@ -799,8 +822,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         onChanged: _isPlacingOrder
                             ? null
                             : (value) => setState(
-                                  () => _selectedPaymentMethod = value,
-                                ),
+                                () => _selectedPaymentMethod = value,
+                              ),
                         validator: (value) =>
                             value == null ? 'Select a payment method' : null,
                       ),
@@ -821,7 +844,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               _selectedPaymentMethod == 'vodafone_cash'
                                   ? 'Wallet: ${_walletNumber.isEmpty ? 'Not configured' : _walletNumber}'
                                   : 'InstaPay: ${_instaPayHandle.isEmpty ? 'Not configured' : _instaPayHandle}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: _textColor,
                               ),
@@ -831,7 +854,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 'Account holder: $_walletOwner',
-                                style: const TextStyle(color: _subtitleColor),
+                                style: TextStyle(color: _subtitleColor),
                               ),
                             ],
                             if (_selectedPaymentMethod == 'instapay' &&
@@ -839,7 +862,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               const SizedBox(height: 4),
                               SelectableText(
                                 'Payment link: $_instaPayLink',
-                                style: const TextStyle(color: _primaryColor),
+                                style: TextStyle(color: _primaryColor),
                               ),
                             ],
                             Align(
@@ -848,8 +871,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 onPressed: _paymentRecipientDetails.isEmpty
                                     ? null
                                     : _copyPaymentDetails,
-                                icon: const Icon(Icons.copy_rounded),
-                                label: const Text('Copy'),
+                                icon: Icon(Icons.copy_rounded),
+                                label: Text('Copy'),
                               ),
                             ),
                           ],
@@ -860,7 +883,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         onPressed: _isPlacingOrder || _isUploadingProof
                             ? null
                             : _pickAndUploadPaymentProof,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.upload_file_outlined,
                           color: _primaryColor,
                         ),
@@ -868,8 +891,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           _isUploadingProof
                               ? 'Uploading receipt...'
                               : _paymentProofUrl.isNotEmpty
-                                  ? 'Replace receipt image'
-                                  : 'Upload transfer receipt *',
+                              ? 'Replace receipt image'
+                              : 'Upload transfer receipt *',
                         ),
                       ),
                       if (_paymentProofBytes != null) ...[
@@ -886,7 +909,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ],
                       if (_paymentProofUrl.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Receipt uploaded successfully.',
                           style: TextStyle(color: _successColor),
                         ),
@@ -895,12 +918,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         const SizedBox(height: 4),
                         Text(
                           _paymentProofError!,
-                          style: const TextStyle(color: _dangerColor),
+                          style: TextStyle(color: _dangerColor),
                         ),
                       ],
                     ],
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'Order Summary',
                       style: TextStyle(
                         fontFamily: 'Open Sans',
@@ -922,7 +945,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Items',
                                 style: TextStyle(
                                   fontFamily: 'Roboto',
@@ -932,7 +955,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                               Text(
                                 '${cartState.totalItems}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
@@ -945,7 +968,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Subtotal',
                                 style: TextStyle(
                                   fontFamily: 'Roboto',
@@ -955,7 +978,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                               Text(
                                 _formatPrice(cartState.subtotal),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
@@ -968,7 +991,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Shipping',
                                 style: TextStyle(
                                   fontFamily: 'Roboto',
@@ -977,10 +1000,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                               ),
                               Text(
-                                _formatPrice(
-                                  _shippingFee(cartState.subtotal),
-                                ),
-                                style: const TextStyle(
+                                _formatPrice(_shippingFee(cartState.subtotal)),
+                                style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
@@ -996,7 +1017,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               children: [
                                 Text(
                                   'Discount (${cartState.discountCode})',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'Roboto',
                                     fontSize: 14,
                                     color: _subtitleColor,
@@ -1004,7 +1025,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                                 Text(
                                   '-${_formatPrice(cartState.discountAmount)}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'Open Sans',
                                     fontWeight: FontWeight.w600,
                                     fontSize: 14,
@@ -1014,14 +1035,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ],
                             ),
                           ],
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 10),
                             child: Divider(height: 1, color: _borderColor),
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Total',
                                 style: TextStyle(
                                   fontFamily: 'Open Sans',
@@ -1035,7 +1056,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   cartState.totalPrice +
                                       _shippingFee(cartState.subtotal),
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w700,
                                   fontSize: 18,
@@ -1052,7 +1073,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       height: 48,
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _isPlacingOrder ||
+                        onPressed:
+                            _isPlacingOrder ||
                                 _isUploadingProof ||
                                 _isLoadingPaymentSettings ||
                                 _paymentSettingsError != null
@@ -1065,21 +1087,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                         child: _isPlacingOrder
-                            ? const SizedBox(
+                            ? SizedBox(
                                 height: 22,
                                 width: 22,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : const Text(
+                            : Text(
                                 'Place Order',
                                 style: TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w700,
                                   fontSize: 15,
-                                  color: Colors.white,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                               ),
                       ),
@@ -1091,6 +1117,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: widget.showBottomNavigationBar
+          ? const MainNavigationBar(currentIndex: 2)
+          : null,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_application_1/Screans/all_App_screans/book_details_scree
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
 import 'package:flutter_application_1/core/Widget/book_card_home.dart';
 import 'package:flutter_application_1/core/Widget/special_offer_card_home.dart';
+import 'package:flutter_application_1/core/helpers/app_theme.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,17 +19,24 @@ void main() {
       await cubit.close();
     });
 
-    for (final width in [360.0, 1280.0]) {
-      await tester.binding.setSurfaceSize(Size(width, 800));
-      await tester.pumpWidget(
-        BlocProvider.value(
-          value: cubit,
-          child: const MaterialApp(home: CartScreen()),
-        ),
-      );
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final width in [360.0, 1280.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeMode,
+              home: const CartScreen(),
+            ),
+          ),
+        );
 
-      expect(find.text('Your cart is empty'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        expect(find.text('Your cart is empty'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 
@@ -42,18 +50,25 @@ void main() {
     });
     cubit.addItem(bookId: 'book-1', title: 'Test Book', price: 20, stock: 2);
 
-    for (final width in [360.0, 1280.0]) {
-      await tester.binding.setSurfaceSize(Size(width, 800));
-      await tester.pumpWidget(
-        BlocProvider.value(
-          value: cubit,
-          child: const MaterialApp(home: CartScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final width in [360.0, 1280.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeMode,
+              home: const CartScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Test Book'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        expect(find.text('Test Book'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 
@@ -66,25 +81,30 @@ void main() {
       await cubit.close();
     });
 
-    for (final width in [360.0, 1280.0]) {
-      await tester.binding.setSurfaceSize(Size(width, 800));
-      await tester.pumpWidget(
-        BlocProvider.value(
-          value: cubit,
-          child: const MaterialApp(
-            home: BookDetailsScreen(
-              title: 'A Long Book Title That Must Wrap Without Overflow',
-              author: 'Example Author',
-              price: 29.99,
-              stock: 3,
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final width in [360.0, 1280.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeMode,
+              home: const BookDetailsScreen(
+                title: 'A Long Book Title That Must Wrap Without Overflow',
+                author: 'Example Author',
+                price: 29.99,
+                stock: 3,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Add to Cart'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        expect(find.text('Add to Cart'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 
@@ -93,37 +113,42 @@ void main() {
   ) async {
     addTearDown(() async => tester.binding.setSurfaceSize(null));
 
-    for (final width in [320.0, 1200.0]) {
-      await tester.binding.setSurfaceSize(Size(width, 800));
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Column(
-                  children: [
-                    SpecialOffer(
-                      title: 'A Long Featured Book Title',
-                      discount: 'Discount 25%',
-                      onOrderNow: () {},
-                    ),
-                    const BookCard(
-                      title: 'Featured Book',
-                      author: 'Example Author',
-                      price: '\$29',
-                    ),
-                  ],
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final width in [360.0, 1280.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    children: [
+                      SpecialOffer(
+                        title: 'A Long Featured Book Title',
+                        discount: 'Discount 25%',
+                        onOrderNow: () {},
+                      ),
+                      const BookCard(
+                        title: 'Featured Book',
+                        author: 'Example Author',
+                        price: '\$29',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Order Now'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+        expect(find.text('Order Now'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 

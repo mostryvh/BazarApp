@@ -64,13 +64,24 @@ class AppRoutes {
       login: (_) => Loginscrean(),
       signUp: (_) => SignUpScreen(),
       success: (_) => SucssesSing(),
-      search: (_) => SearchScreen(),
+      search: (context) {
+        final arguments = ModalRoute.of(context)?.settings.arguments;
+        final args = arguments is Map ? arguments : const <String, dynamic>{};
+        final activeTabIndex = args['activeTabIndex'] is int
+            ? args['activeTabIndex'] as int
+            : 0;
+        return SearchScreen(
+          showBottomNavigationBar: true,
+          activeTabIndex: activeTabIndex,
+        );
+      },
       category: (context) {
         final arguments = ModalRoute.of(context)?.settings.arguments;
         final args = arguments is Map ? arguments : const <String, dynamic>{};
         return CategoryScrean(
           initialFilter: args['filter']?.toString() ?? 'all',
           initialCategory: args['category']?.toString(),
+          showBottomNavigationBar: true,
         );
       },
       authorDetails: (context) {
@@ -79,11 +90,14 @@ class AppRoutes {
         return AuthorDetailsScreen(
           authorId: args['authorId']?.toString(),
           authorName: args['authorName']?.toString() ?? '',
+          activeTabIndex: args['activeTabIndex'] is int
+              ? args['activeTabIndex'] as int
+              : 0,
         );
       },
       myAcount: (_) => MyAcount(),
       favorites: (_) => YourFavorites(),
-      orderHistory: (_) => OrderHistory(),
+      orderHistory: (_) => OrderHistory(showBottomNavigationBar: true),
       helpeCenter: (_) => HelpCenter(),
       adminDashboard: (_) => const AdminDashboardScreen(),
       manageTeam: (_) => const ManageTeamScreen(),

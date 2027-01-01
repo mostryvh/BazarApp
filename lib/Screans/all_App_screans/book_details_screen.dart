@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
 import 'package:flutter_application_1/core/Widget/animated_cart_badge.dart';
 import 'package:flutter_application_1/core/Widget/book_reviews_section.dart';
+import 'package:flutter_application_1/core/Widget/main_navigation_bar.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
@@ -17,6 +18,7 @@ class BookDetailsScreen extends StatelessWidget {
   final int stock;
   final String coverUrl;
   final String heroTag;
+  final int activeTabIndex;
 
   const BookDetailsScreen({
     super.key,
@@ -29,11 +31,11 @@ class BookDetailsScreen extends StatelessWidget {
     this.stock = 0,
     this.coverUrl = '',
     this.heroTag = '',
+    this.activeTabIndex = 0,
   });
 
   static const Color _primaryColor = Color(0xFF54408C);
   static const Color _primaryLightColor = Color(0xFFF3F0FA);
-  static const Color _backgroundColor = Color(0xFFFFFFFF);
   static const Color _borderColor = Color(0xFFE8E8E8);
   static const Color _textColor = Color(0xFF121212);
   static const Color _subtitleColor = Color(0xFFA6A6A6);
@@ -82,23 +84,28 @@ class BookDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final bool isOutOfStock = stock <= 0;
 
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: colors.surface,
       appBar: AppBar(
-        backgroundColor: _backgroundColor,
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        foregroundColor: _textColor,
-        title: const Text(
+        foregroundColor: colors.onSurface,
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? BackButton(color: Theme.of(context).colorScheme.onSurface)
+            : null,
+        title: Text(
           'Book Details',
           style: TextStyle(
             fontFamily: 'Open Sans',
             fontWeight: FontWeight.w700,
             fontSize: 18,
-            color: _textColor,
+            color: colors.onSurface,
           ),
         ),
         actions: [
@@ -107,7 +114,10 @@ class BookDetailsScreen extends StatelessWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const CartScreen()),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const CartScreen(showBottomNavigationBar: true),
+                ),
               );
             },
             icon: BlocBuilder<CartCubit, CartState>(
@@ -188,7 +198,10 @@ class BookDetailsScreen extends StatelessWidget {
                         : () => Navigator.pushNamed(
                             context,
                             AppRoutes.authorDetails,
-                            arguments: {'authorName': author},
+                            arguments: {
+                              'authorName': author,
+                              'activeTabIndex': activeTabIndex,
+                            },
                           ),
                     borderRadius: BorderRadius.circular(8),
                     child: Padding(
@@ -310,63 +323,69 @@ class BookDetailsScreen extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-          decoration: const BoxDecoration(
-            color: _backgroundColor,
-            border: Border(top: BorderSide(color: _borderColor)),
-          ),
-          child: SizedBox(
-            height: 48,
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: isOutOfStock
-                  ? null
-                  : () {
-                      final error = context.read<CartCubit>().addItem(
-                        bookId: bookId,
-                        title: title.isNotEmpty ? title : 'Untitled Book',
-                        price: price,
-                        stock: stock,
-                        coverUrl: coverUrl,
-                      );
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            content: Text(error ?? 'Added to cart'),
-                            backgroundColor: error != null
-                                ? _dangerColor
-                                : _primaryColor,
-                          ),
-                        );
-                    },
-              icon: Icon(
-                isOutOfStock
-                    ? Icons.remove_shopping_cart_outlined
-                    : Icons.add_shopping_cart_rounded,
-                color: Colors.white,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SafeArea(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: _borderColor)),
               ),
-              label: Text(
-                isOutOfStock ? 'Out of stock' : 'Add to Cart',
-                style: const TextStyle(
-                  fontFamily: 'Open Sans',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: Colors.white,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryColor,
-                disabledBackgroundColor: const Color(0xFFD0C9E2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(48),
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: isOutOfStock
+                      ? null
+                      : () {
+                          final error = context.read<CartCubit>().addItem(
+                            bookId: bookId,
+                            title: title.isNotEmpty ? title : 'Untitled Book',
+                            price: price,
+                            stock: stock,
+                            coverUrl: coverUrl,
+                          );
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(error ?? 'Added to cart'),
+                                backgroundColor: error != null
+                                    ? _dangerColor
+                                    : _primaryColor,
+                              ),
+                            );
+                        },
+                  icon: Icon(
+                    isOutOfStock
+                        ? Icons.remove_shopping_cart_outlined
+                        : Icons.add_shopping_cart_rounded,
+                    color: colors.onPrimary,
+                  ),
+                  label: Text(
+                    isOutOfStock ? 'Out of stock' : 'Add to Cart',
+                    style: TextStyle(
+                      fontFamily: 'Open Sans',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: colors.onPrimary,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryColor,
+                    disabledBackgroundColor: const Color(0xFFD0C9E2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(48),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+          MainNavigationBar(currentIndex: activeTabIndex),
+        ],
       ),
     );
   }

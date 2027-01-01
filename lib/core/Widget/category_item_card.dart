@@ -32,14 +32,14 @@ class CategoryItemCard extends StatefulWidget {
 }
 
 class _CategoryItemCardState extends State<CategoryItemCard> {
-  Widget _buildThumbnail() {
+  Widget _buildThumbnail(BuildContext context) {
     if (widget.imageUrl.isNotEmpty) {
       return Image.network(
         widget.imageUrl,
         width: 48,
         height: 48,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPlaceholder(),
+        errorBuilder: (_, _, _) => _buildPlaceholder(context),
       );
     }
     if (widget.imagePath.isNotEmpty) {
@@ -50,19 +50,16 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
         fit: BoxFit.cover,
       );
     }
-    return _buildPlaceholder();
+    return _buildPlaceholder(context);
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: 48,
       height: 48,
-      color: const Color(0xFFF3F0FA),
-      child: const Icon(
-        Icons.menu_book_rounded,
-        color: Color(0xFF54408C),
-        size: 24,
-      ),
+      color: colors.surfaceContainerHighest,
+      child: Icon(Icons.menu_book_rounded, color: colors.primary, size: 24),
     );
   }
 
@@ -76,7 +73,7 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
         : widget.imagePath;
     final thumbnail = ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: _buildThumbnail(),
+      child: _buildThumbnail(context),
     );
 
     return InkWell(
@@ -180,7 +177,7 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
             },
             icon: Icon(
               isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: isFavorite ? Color(0xFF54408C) : Colors.black,
+              color: isFavorite ? colors.primary : colors.onSurfaceVariant,
               size: 24,
             ),
           ),

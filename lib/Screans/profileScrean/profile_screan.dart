@@ -1,14 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/Widget/app_bar_settings_actions.dart';
 import 'package:flutter_application_1/core/Widget/profile_option.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/core/helpers/custom_elevated_button.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
-import 'package:flutter_application_1/cubit/app_settings_cubit.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ProfileScrean extends StatefulWidget {
   const ProfileScrean({super.key});
@@ -76,48 +75,17 @@ class _ProfileScreanState extends State<ProfileScrean> {
     } catch (_) {}
   }
 
-  Future<void> _setDarkMode(bool enabled) async {
-    try {
-      await context.read<AppSettingsCubit>().setDarkMode(enabled);
-    } catch (error) {
-      _showSettingsError(error);
-    }
-  }
-
-  Future<void> _setLanguage(String languageCode) async {
-    try {
-      await context.read<AppSettingsCubit>().setLanguage(languageCode);
-    } catch (error) {
-      _showSettingsError(error);
-    }
-  }
-
-  void _showSettingsError(Object error) {
-    debugPrint('Could not save app setting: $error');
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.of(context)
-                .text('Could not save your setting. Please try again.'),
-          ),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final colors = Theme.of(context).colorScheme;
-    final settings = context.watch<AppSettingsCubit>().state;
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
         title: Text(strings.text('Profile')),
         centerTitle: true,
         automaticallyImplyLeading: false,
+        actions: const [AppBarSettingsActions()],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -309,71 +277,6 @@ class _ProfileScreanState extends State<ProfileScrean> {
               },
             ),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    strings.text('Settings'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Theme.of(context).dividerColor),
-                    ),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
-                          leading: Icon(Icons.language, color: colors.primary),
-                          title: Text(
-                            strings.text('Language'),
-                            style: TextStyle(color: colors.onSurface),
-                          ),
-                          trailing: SegmentedButton<String>(
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment(value: 'ar', label: Text('AR')),
-                              ButtonSegment(value: 'en', label: Text('EN')),
-                            ],
-                            selected: {settings.locale.languageCode},
-                            onSelectionChanged: (selection) {
-                              _setLanguage(selection.first);
-                            },
-                          ),
-                        ),
-                        Divider(
-                          height: 1,
-                          color: Theme.of(context).dividerColor,
-                        ),
-                        SwitchListTile(
-                          secondary: Icon(
-                            Icons.dark_mode_outlined,
-                            color: colors.primary,
-                          ),
-                          title: Text(
-                            strings.text('Dark Mode'),
-                            style: TextStyle(color: colors.onSurface),
-                          ),
-                          value: settings.themeMode == ThemeMode.dark,
-                          activeTrackColor: colors.primary,
-                          onChanged: _setDarkMode,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 8),
             if (_isAdminPanelUser)
               Padding(
