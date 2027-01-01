@@ -1,10 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_application_1/core/helpers/email_service.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -23,6 +29,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   static const Color _subtitleColor = Color(0xFFA6A6A6);
   static const Color _dangerColor = Color(0xFFEF5A56);
   static const Color _successColor = Color(0xFF1E8E4E);
+  static const String _cloudName = 'gibdzo1t';
+  static const String _uploadPreset = 'bazar_profile';
 
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
@@ -31,11 +39,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _notesController = TextEditingController();
 
   bool _isPlacingOrder = false;
+  bool _isUploadingProof = false;
+  bool _isLoadingPaymentSettings = true;
+  bool _cashOnDeliveryEnabled = true;
+  bool _vodafoneCashEnabled = false;
+  bool _instaPayEnabled = false;
+  String _walletNumber = '';
+  String _walletOwner = '';
+  String _instaPayHandle = '';
+  String _instaPayLink = '';
+  double _defaultShippingFee = 0;
+  double? _freeShippingThreshold;
+  Map<String, double> _governorateShippingFees = {};
+  String? _selectedGovernorate;
+  String? _selectedPaymentMethod;
+  String? _paymentSettingsError;
+  String? _paymentProofError;
+  Uint8List? _paymentProofBytes;
+  String _paymentProofFileName = 'payment_receipt.jpg';
+  String _paymentProofUrl = '';
 
   @override
   void initState() {
     super.initState();
     _prefillUserInfo();
+    _loadPaymentShippingSettings();
   }
 
   Future<void> _prefillUserInfo() async {
@@ -70,6 +98,215 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return <String, dynamic>{};
+  }
+
+  double _parseAmount(dynamic value, {double fallback = 0}) {
+    final parsed = value is num
+        ? value.toDouble()
+        : double.tryParse(value?.toString() ?? '');
+    if (parsed == null || !parsed.isFinite || parsed < 0) return fallback;
+    return parsed;
+  }
+
+  double? _parseOptionalAmount(dynamic value) {
+    if (value == null) return null;
+    final parsed = value is num
+        ? value.toDouble()
+        : double.tryParse(value.toString());
+    if (parsed == null || !parsed.isFinite || parsed < 0) return null;
+    return parsed;
+  }
+
+  Future<void> _loadPaymentShippingSettings() async {
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('settings')
+          .doc('payment_shipping')
+          .get();
+      final data = snapshot.data() ?? <String, dynamic>{};
+      final vodafone = _asMap(data['vodafoneCash']);
+      final instaPay = _asMap(data['instaPay']);
+      final fees = <String, double>{};
+      for (final entry in _asMap(data['governorateShippingFees']).entries) {
+        final name = entry.key.trim();
+        if (name.isNotEmpty) fees[name] = _parseAmount(entry.value);
+      }
+      final cashOnDeliveryEnabled =
+          data['cashOnDeliveryEnabled'] != false;
+      final vodafoneCashEnabled = vodafone['enabled'] == true;
+      final instaPayEnabled = instaPay['enabled'] == true;
+      final enabledMethods = <String>[
+        if (cashOnDeliveryEnabled) 'cod',
+        if (vodafoneCashEnabled) 'vodafone_cash',
+        if (instaPayEnabled) 'instapay',
+      ];
+      final currentGovernorate = _selectedGovernorate;
+      final currentPaymentMethod = _selectedPaymentMethod;
+      if (!mounted) return;
+      setState(() {
+        _cashOnDeliveryEnabled = cashOnDeliveryEnabled;
+        _vodafoneCashEnabled = vodafoneCashEnabled;
+        _instaPayEnabled = instaPayEnabled;
+        _walletNumber = (vodafone['walletNumber']?.toString() ?? '').trim();
+        _walletOwner = (vodafone['accountName']?.toString() ?? '').trim();
+        _instaPayHandle = (instaPay['handle']?.toString() ?? '').trim();
+        _instaPayLink = (instaPay['paymentLink']?.toString() ?? '').trim();
+        _defaultShippingFee = _parseAmount(data['defaultShippingFee']);
+        _freeShippingThreshold =
+            _parseOptionalAmount(data['freeShippingThreshold']);
+        _governorateShippingFees = fees;
+        _selectedGovernorate = fees.containsKey(currentGovernorate)
+            ? currentGovernorate
+            : (fees.keys.isEmpty ? 'Other' : fees.keys.first);
+        _selectedPaymentMethod = enabledMethods.contains(currentPaymentMethod)
+            ? currentPaymentMethod
+            : (enabledMethods.isEmpty ? null : enabledMethods.first);
+        _isLoadingPaymentSettings = false;
+        _paymentSettingsError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingPaymentSettings = false;
+        _paymentSettingsError =
+            'Could not load payment and shipping settings: $error';
+      });
+    }
+  }
+
+  List<String> get _governorateOptions {
+    final options = _governorateShippingFees.keys.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    if (!options.any((name) => name.toLowerCase() == 'other')) {
+      options.add('Other');
+    }
+    return options;
+  }
+
+  List<String> get _enabledPaymentMethods => [
+        if (_cashOnDeliveryEnabled) 'cod',
+        if (_vodafoneCashEnabled) 'vodafone_cash',
+        if (_instaPayEnabled) 'instapay',
+      ];
+
+  String _paymentMethodLabel(String method) {
+    switch (method) {
+      case 'cod':
+        return 'Cash on Delivery';
+      case 'vodafone_cash':
+        return 'Vodafone Cash';
+      case 'instapay':
+        return 'InstaPay';
+      default:
+        return method;
+    }
+  }
+
+  double _shippingFee(double subtotal) {
+    final threshold = _freeShippingThreshold;
+    if (threshold != null && subtotal >= threshold) {
+      return 0;
+    }
+    final governorate = _selectedGovernorate;
+    if (governorate != null &&
+        _governorateShippingFees.containsKey(governorate)) {
+      return _governorateShippingFees[governorate]!;
+    }
+    return _defaultShippingFee;
+  }
+
+  String get _paymentRecipientDetails {
+    switch (_selectedPaymentMethod) {
+      case 'vodafone_cash':
+        return _walletNumber;
+      case 'instapay':
+        return _instaPayHandle;
+      default:
+        return '';
+    }
+  }
+
+  Future<void> _copyPaymentDetails() async {
+    final details = _paymentRecipientDetails;
+    if (details.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: details));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Payment details copied.'),
+          backgroundColor: _primaryColor,
+        ),
+      );
+  }
+
+  Future<void> _pickAndUploadPaymentProof() async {
+    try {
+      final pickedFile = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (pickedFile == null) return;
+      final bytes = await pickedFile.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _isUploadingProof = true;
+        _paymentProofError = null;
+        _paymentProofBytes = bytes;
+        _paymentProofFileName = pickedFile.name.isEmpty
+            ? 'payment_receipt.jpg'
+            : pickedFile.name;
+        _paymentProofUrl = '';
+      });
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload'),
+      )
+        ..fields['upload_preset'] = _uploadPreset
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            bytes,
+            filename: _paymentProofFileName,
+          ),
+        );
+      final response = await request.send();
+      final responseBody = await response.stream.bytesToString();
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Receipt upload failed (${response.statusCode}). Please try again.',
+        );
+      }
+      final decoded = jsonDecode(responseBody);
+      final url = decoded is Map<String, dynamic>
+          ? decoded['secure_url'] as String?
+          : null;
+      if (url == null || url.trim().isEmpty) {
+        throw Exception('Cloudinary did not return the receipt URL.');
+      }
+      if (!mounted) return;
+      setState(() {
+        _paymentProofUrl = url.trim();
+        _isUploadingProof = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isUploadingProof = false;
+        _paymentProofUrl = '';
+        _paymentProofError =
+            'Could not upload payment receipt: ${'$error'.replaceFirst('Exception: ', '')}';
+      });
+    }
+  }
+
   String _formatPrice(double value) {
     return value == value.roundToDouble()
         ? '\$${value.toStringAsFixed(0)}'
@@ -78,6 +315,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _placeOrder() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_isLoadingPaymentSettings || _paymentSettingsError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Payment settings are not ready. Please retry.'),
+            backgroundColor: _dangerColor,
+          ),
+        );
+      return;
+    }
+    final paymentMethod = _selectedPaymentMethod;
+    if (paymentMethod == null ||
+        !_enabledPaymentMethods.contains(paymentMethod)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Select an available payment method.'),
+            backgroundColor: _dangerColor,
+          ),
+        );
+      return;
+    }
+    final requiresProof = paymentMethod != 'cod';
+    if (requiresProof && _paymentProofUrl.isEmpty) {
+      setState(() {
+        _paymentProofError = 'Upload the transfer receipt before placing the order.';
+      });
+      return;
+    }
 
     final cartCubit = context.read<CartCubit>();
     final cartState = cartCubit.state;
@@ -92,6 +360,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
       return;
     }
+
+    final shippingFee = _shippingFee(cartState.subtotal);
+    final totalPrice = cartState.totalPrice + shippingFee;
+    final paymentStatus = paymentMethod == 'cod' ? 'unpaid' : 'under_review';
 
     setState(() => _isPlacingOrder = true);
 
@@ -156,7 +428,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'discountCode': cartState.discountCode,
           'discountPercent': cartState.discountPercent,
           'discountAmount': cartState.discountAmount,
-          'totalPrice': cartState.totalPrice,
+          'governorate': _selectedGovernorate ?? '',
+          'shippingFee': shippingFee,
+          'totalPrice': totalPrice,
+          'paymentMethod': paymentMethod,
+          'paymentStatus': paymentStatus,
+          'paymentProofUrl': requiresProof ? _paymentProofUrl : '',
           'status': 'pending',
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
@@ -181,7 +458,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               .add({
             'orderId': orderRef.id,
             'title': 'Order #$shortOrderId received',
-            'message': 'Your order has been received and is now pending.',
+            'message':
+                'Your order has been received and is now pending. Payment: ${_paymentMethodLabel(paymentMethod)}.',
             'type': 'order_created',
             'isRead': false,
             'createdAt': FieldValue.serverTimestamp(),
@@ -192,14 +470,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
 
       // Send confirmation email via Google Apps Script (safe / non-blocking)
-      EmailService.sendOrderEmail(
+      unawaited(EmailService.sendOrderEmail(
         to: customerEmail,
         customerName: customerName,
         orderId: shortOrderId,
         status: 'pending',
         type: 'order_created',
-        totalPrice: cartState.totalPrice,
-      );
+        totalPrice: totalPrice,
+        paymentMethod: paymentMethod,
+        paymentStatus: paymentStatus,
+        paymentProofUrl: requiresProof ? _paymentProofUrl : '',
+        shippingFee: shippingFee,
+      ));
 
       cartCubit.clearCart();
 
@@ -420,6 +702,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedGovernorate,
+                      decoration: _inputDecoration(
+                        'Governorate *',
+                        'Select your governorate',
+                      ),
+                      items: _governorateOptions
+                          .map(
+                            (governorate) => DropdownMenuItem<String>(
+                              value: governorate,
+                              child: Text(governorate),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _isPlacingOrder || _isLoadingPaymentSettings
+                          ? null
+                          : (value) =>
+                                setState(() => _selectedGovernorate = value),
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Select a governorate'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
                     TextFormField(
                       controller: _notesController,
                       enabled: !_isPlacingOrder,
@@ -429,6 +734,164 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         'Any delivery instructions...',
                       ),
                     ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Payment Method',
+                      style: TextStyle(
+                        fontFamily: 'Open Sans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: _textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_isLoadingPaymentSettings)
+                      const LinearProgressIndicator(color: _primaryColor)
+                    else if (_paymentSettingsError != null)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _dangerColor.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _paymentSettingsError!,
+                              style: const TextStyle(color: _dangerColor),
+                            ),
+                            TextButton(
+                              onPressed: _loadPaymentShippingSettings,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (_enabledPaymentMethods.isEmpty)
+                      const Text(
+                        'No payment methods are currently available.',
+                        style: TextStyle(color: _dangerColor),
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedPaymentMethod,
+                        decoration: _inputDecoration(
+                          'Choose payment method',
+                          'Select a payment method',
+                        ),
+                        items: _enabledPaymentMethods
+                            .map(
+                              (method) => DropdownMenuItem<String>(
+                                value: method,
+                                child: Text(_paymentMethodLabel(method)),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: _isPlacingOrder
+                            ? null
+                            : (value) => setState(
+                                  () => _selectedPaymentMethod = value,
+                                ),
+                        validator: (value) =>
+                            value == null ? 'Select a payment method' : null,
+                      ),
+                    if (_selectedPaymentMethod == 'vodafone_cash' ||
+                        _selectedPaymentMethod == 'instapay') ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: _primaryLightColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _selectedPaymentMethod == 'vodafone_cash'
+                                  ? 'Wallet: ${_walletNumber.isEmpty ? 'Not configured' : _walletNumber}'
+                                  : 'InstaPay: ${_instaPayHandle.isEmpty ? 'Not configured' : _instaPayHandle}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: _textColor,
+                              ),
+                            ),
+                            if (_selectedPaymentMethod == 'vodafone_cash' &&
+                                _walletOwner.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Account holder: $_walletOwner',
+                                style: const TextStyle(color: _subtitleColor),
+                              ),
+                            ],
+                            if (_selectedPaymentMethod == 'instapay' &&
+                                _instaPayLink.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              SelectableText(
+                                'Payment link: $_instaPayLink',
+                                style: const TextStyle(color: _primaryColor),
+                              ),
+                            ],
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _paymentRecipientDetails.isEmpty
+                                    ? null
+                                    : _copyPaymentDetails,
+                                icon: const Icon(Icons.copy_rounded),
+                                label: const Text('Copy'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _isPlacingOrder || _isUploadingProof
+                            ? null
+                            : _pickAndUploadPaymentProof,
+                        icon: const Icon(
+                          Icons.upload_file_outlined,
+                          color: _primaryColor,
+                        ),
+                        label: Text(
+                          _isUploadingProof
+                              ? 'Uploading receipt...'
+                              : _paymentProofUrl.isNotEmpty
+                                  ? 'Replace receipt image'
+                                  : 'Upload transfer receipt *',
+                        ),
+                      ),
+                      if (_paymentProofBytes != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.memory(
+                            _paymentProofBytes!,
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ],
+                      if (_paymentProofUrl.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Receipt uploaded successfully.',
+                          style: TextStyle(color: _successColor),
+                        ),
+                      ],
+                      if (_paymentProofError != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _paymentProofError!,
+                          style: const TextStyle(color: _dangerColor),
+                        ),
+                      ],
+                    ],
                     const SizedBox(height: 24),
                     const Text(
                       'Order Summary',
@@ -494,6 +957,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Shipping',
+                                style: TextStyle(
+                                  fontFamily: 'Roboto',
+                                  fontSize: 14,
+                                  color: _subtitleColor,
+                                ),
+                              ),
+                              Text(
+                                _formatPrice(
+                                  _shippingFee(cartState.subtotal),
+                                ),
+                                style: const TextStyle(
+                                  fontFamily: 'Open Sans',
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: _textColor,
+                                ),
+                              ),
+                            ],
+                          ),
                           if (cartState.discountAmount > 0) ...[
                             const SizedBox(height: 8),
                             Row(
@@ -536,7 +1024,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 ),
                               ),
                               Text(
-                                _formatPrice(cartState.totalPrice),
+                                _formatPrice(
+                                  cartState.totalPrice +
+                                      _shippingFee(cartState.subtotal),
+                                ),
                                 style: const TextStyle(
                                   fontFamily: 'Open Sans',
                                   fontWeight: FontWeight.w700,
@@ -554,7 +1045,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       height: 48,
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _isPlacingOrder ? null : _placeOrder,
+                        onPressed: _isPlacingOrder ||
+                                _isUploadingProof ||
+                                _isLoadingPaymentSettings ||
+                                _paymentSettingsError != null
+                            ? null
+                            : _placeOrder,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _primaryColor,
                           shape: RoundedRectangleBorder(

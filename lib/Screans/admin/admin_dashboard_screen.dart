@@ -310,6 +310,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       onTap: () =>
                           NavigationHelper.goTo(context, AppRoutes.adminOrders),
                     ),
+                  if (_role == 'super_admin' || _role == 'admin') ...[
+                    const SizedBox(height: 12),
+                    _QuickActionCard(
+                      title: 'Payment & Shipping Settings',
+                      subtitle: 'Configure payment methods and delivery fees',
+                      icon: Icons.payments_outlined,
+                      onTap: () => NavigationHelper.goTo(
+                        context,
+                        AppRoutes.adminPaymentSettings,
+                      ),
+                    ),
+                  ],
                   if (_role == 'super_admin') ...[
                     const SizedBox(height: 12),
                     _QuickActionCard(

@@ -77,6 +77,7 @@ void main() {
       AppRoutes.adminAuthors,
       AppRoutes.adminOffers,
       AppRoutes.adminOrders,
+      AppRoutes.adminPaymentSettings,
       AppRoutes.notifications,
     ];
 

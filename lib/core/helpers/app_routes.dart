@@ -21,6 +21,7 @@ import 'package:flutter_application_1/Screans/admin/admin_books_screen.dart';
 import 'package:flutter_application_1/Screans/admin/admin_authors_screen.dart';
 import 'package:flutter_application_1/Screans/admin/admin_offers_screen.dart';
 import 'package:flutter_application_1/Screans/admin/admin_orders_screen.dart';
+import 'package:flutter_application_1/Screans/admin/admin_payment_settings_screen.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/notifications_screen.dart';
 
 class AppRoutes {
@@ -48,6 +49,7 @@ class AppRoutes {
   static String adminAuthors = "adminAuthors";
   static String adminOffers = "adminOffers";
   static String adminOrders = "adminOrders";
+  static String adminPaymentSettings = "adminPaymentSettings";
   static String notifications = "notifications";
 
   static Map<String, WidgetBuilder> getRoutes() {
@@ -90,6 +92,7 @@ class AppRoutes {
       adminAuthors: (_) => const AdminAuthorsScreen(),
       adminOffers: (_) => const AdminOffersScreen(),
       adminOrders: (_) => const AdminOrdersScreen(),
+      adminPaymentSettings: (_) => const AdminPaymentSettingsScreen(),
       notifications: (_) => const NotificationsScreen(),
     };
   }

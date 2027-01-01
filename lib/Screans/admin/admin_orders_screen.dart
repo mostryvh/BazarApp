@@ -105,6 +105,171 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         : '\$${value.toStringAsFixed(2)}';
   }
 
+  String _paymentMethodLabel(String method) {
+    switch (method) {
+      case 'cod':
+        return 'Cash on Delivery';
+      case 'vodafone_cash':
+        return 'Vodafone Cash';
+      case 'instapay':
+        return 'InstaPay';
+      default:
+        return method.isEmpty ? 'Not specified' : method;
+    }
+  }
+
+  Color _paymentStatusColor(String status) {
+    switch (status) {
+      case 'verified':
+        return const Color(0xFF1E8E4E);
+      case 'rejected':
+        return _dangerColor;
+      case 'under_review':
+        return const Color(0xFFB26A00);
+      default:
+        return _subtitleColor;
+    }
+  }
+
+  Future<void> _openPaymentProof(String imageUrl) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text(
+                    'Could not load payment proof.',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reviewPayment({
+    required String orderId,
+    required Map<String, dynamic> orderData,
+    required String newPaymentStatus,
+  }) async {
+    String reason = '';
+    if (newPaymentStatus == 'rejected') {
+      final reasonController = TextEditingController();
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Reject payment'),
+          content: TextField(
+            controller: reasonController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Reason (optional)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _dangerColor,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Reject payment'),
+            ),
+          ],
+        ),
+      );
+      reason = reasonController.text.trim();
+      reasonController.dispose();
+      if (confirmed != true) return;
+    }
+
+    final userId = (orderData['userId'] as String? ?? '').trim();
+    final shortId = _shortId(orderId);
+    try {
+      await FirebaseFirestore.instance.collection('orders').doc(orderId).update({
+        'paymentStatus': newPaymentStatus,
+        'paymentReviewReason': reason.isEmpty
+            ? FieldValue.delete()
+            : reason,
+        'paymentReviewedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      if (userId.isNotEmpty) {
+        try {
+          final wasVerified = newPaymentStatus == 'verified';
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('notifications')
+              .add({
+            'orderId': orderId,
+            'title': wasVerified
+                ? 'Payment verified for order #$shortId'
+                : 'Payment rejected for order #$shortId',
+            'message': wasVerified
+                ? 'Your payment has been verified.'
+                : reason.isEmpty
+                    ? 'Your payment could not be verified. Please contact support.'
+                    : 'Your payment could not be verified: $reason',
+            'type': 'payment_update',
+            'paymentStatus': newPaymentStatus,
+            'isRead': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } catch (error) {
+          debugPrint('Payment notification write warning: $error');
+        }
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Payment ${newPaymentStatus == 'verified' ? 'verified' : 'rejected'} for order #$shortId.',
+            ),
+            backgroundColor: _primaryColor,
+          ),
+        );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not update payment status: $error'),
+            backgroundColor: _dangerColor,
+          ),
+        );
+    }
+  }
+
   String _formatDate(dynamic timestamp) {
     if (timestamp is! Timestamp) return '';
     return DateFormat('MMM d, yyyy • h:mm a').format(timestamp.toDate());
@@ -517,6 +682,27 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                             .trim();
                                     final total =
                                         _parseNum(data['totalPrice']);
+                                    final paymentMethod =
+                                        (data['paymentMethod'] as String? ?? '')
+                                            .trim();
+                                    final paymentStatus =
+                                        (data['paymentStatus'] as String? ??
+                                                'unpaid')
+                                            .toLowerCase();
+                                    final paymentProofUrl =
+                                        (data['paymentProofUrl'] as String? ??
+                                                '')
+                                            .trim();
+                                    final paymentReviewReason =
+                                        (data['paymentReviewReason']
+                                                    as String? ??
+                                                '')
+                                            .trim();
+                                    final shippingFee =
+                                        _parseNum(data['shippingFee']);
+                                    final governorate =
+                                        (data['governorate'] as String? ?? '')
+                                            .trim();
                                     final rawItems = data['items'];
                                     final items = rawItems is List
                                         ? rawItems
@@ -610,6 +796,175 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                                 fontSize: 12,
                                                 color: _subtitleColor,
                                               ),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            'Payment: ${_paymentMethodLabel(paymentMethod)}',
+                                            style: const TextStyle(
+                                              fontFamily: 'Roboto',
+                                              fontSize: 13,
+                                              color: _textColor,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              const Text(
+                                                'Payment status: ',
+                                                style: TextStyle(
+                                                  fontFamily: 'Roboto',
+                                                  fontSize: 12,
+                                                  color: _subtitleColor,
+                                                ),
+                                              ),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: _paymentStatusColor(
+                                                    paymentStatus,
+                                                  ).withValues(alpha: 0.1),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                ),
+                                                child: Text(
+                                                  paymentStatus
+                                                      .replaceAll('_', ' ')
+                                                      .toUpperCase(),
+                                                  style: TextStyle(
+                                                    fontFamily: 'Roboto',
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 10,
+                                                    color: _paymentStatusColor(
+                                                      paymentStatus,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          if (governorate.isNotEmpty ||
+                                              shippingFee > 0) ...[
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Shipping${governorate.isNotEmpty ? ' • $governorate' : ''}: ${_formatPrice(shippingFee)}',
+                                              style: const TextStyle(
+                                                fontFamily: 'Roboto',
+                                                fontSize: 12,
+                                                color: _subtitleColor,
+                                              ),
+                                            ),
+                                          ],
+                                          if (paymentReviewReason.isNotEmpty) ...[
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Review note: $paymentReviewReason',
+                                              style: const TextStyle(
+                                                fontFamily: 'Roboto',
+                                                fontSize: 12,
+                                                color: _dangerColor,
+                                              ),
+                                            ),
+                                          ],
+                                          if (paymentProofUrl.isNotEmpty) ...[
+                                            const SizedBox(height: 10),
+                                            const Text(
+                                              'Payment receipt',
+                                              style: TextStyle(
+                                                fontFamily: 'Open Sans',
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 13,
+                                                color: _textColor,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            InkWell(
+                                              onTap: () => _openPaymentProof(
+                                                paymentProofUrl,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              child: ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: Image.network(
+                                                  paymentProofUrl,
+                                                  height: 140,
+                                                  width: double.infinity,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder:
+                                                      (_, _, _) => Container(
+                                                    height: 80,
+                                                    alignment: Alignment.center,
+                                                    color: _fieldFillColor,
+                                                    child: const Text(
+                                                      'Could not load receipt preview',
+                                                      style: TextStyle(
+                                                        color: _subtitleColor,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          if (paymentMethod != 'cod' &&
+                                              paymentStatus == 'under_review') ...[
+                                            const SizedBox(height: 10),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: [
+                                                ElevatedButton.icon(
+                                                  onPressed: () =>
+                                                      _reviewPayment(
+                                                    orderId: doc.id,
+                                                    orderData: data,
+                                                    newPaymentStatus:
+                                                        'verified',
+                                                  ),
+                                                  style:
+                                                      ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        const Color(0xFF1E8E4E),
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.verified_outlined,
+                                                  ),
+                                                  label: const Text(
+                                                    'Approve payment',
+                                                  ),
+                                                ),
+                                                OutlinedButton.icon(
+                                                  onPressed: () =>
+                                                      _reviewPayment(
+                                                    orderId: doc.id,
+                                                    orderData: data,
+                                                    newPaymentStatus:
+                                                        'rejected',
+                                                  ),
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                    foregroundColor:
+                                                        _dangerColor,
+                                                    side: const BorderSide(
+                                                      color: _dangerColor,
+                                                    ),
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.close_rounded,
+                                                  ),
+                                                  label: const Text(
+                                                    'Reject payment',
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ],
                                           const SizedBox(height: 10),
