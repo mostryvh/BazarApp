@@ -14,12 +14,13 @@ class ProfileOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return ListTile(
       contentPadding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 4.0),
       leading: CircleAvatar(
         radius: 22,
-        backgroundColor: Color(0xFF54408C).withValues(alpha: 0.08),
-        child: Icon(icon, color: Color(0xFF54408C), size: 24),
+        backgroundColor: colors.primary.withValues(alpha: 0.08),
+        child: Icon(icon, color: colors.primary, size: 24),
       ),
 
       title: Text(
@@ -29,13 +30,13 @@ class ProfileOption extends StatelessWidget {
           fontWeight: FontWeight(500),
           fontSize: 16,
           height: 1.50,
-          color: Color(0xFF121212),
+          color: colors.onSurface,
         ),
       ),
       trailing: Icon(
         Icons.arrow_forward_ios,
         size: 16,
-        color: Color(0xFFA6A6A6),
+        color: colors.onSurfaceVariant,
       ),
       onTap: onTap,
     );

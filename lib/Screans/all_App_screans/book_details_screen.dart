@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
+import 'package:flutter_application_1/core/Widget/book_reviews_section.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
@@ -294,6 +295,8 @@ class BookDetailsScreen extends StatelessWidget {
                           : _subtitleColor,
                     ),
                   ),
+                  const SizedBox(height: 28),
+                  BookReviewsSection(bookId: bookId),
                 ],
               ),
             ),

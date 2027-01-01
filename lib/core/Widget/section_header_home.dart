@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/helpers/app_strings.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -7,6 +8,8 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -18,20 +21,20 @@ class SectionHeader extends StatelessWidget {
             fontSize: 18,
             height: 1.35,
             letterSpacing: 0.6,
-            color: Color(0xFF121212),
+            color: colors.onSurface,
           ),
         ),
         GestureDetector(
           onTap: onSeeAll,
           child: Text(
-            "See all",
+            strings.text('See all'),
             style: TextStyle(
               fontFamily: 'Roboto',
               fontWeight: FontWeight(700),
               fontSize: 14,
               height: 1.40,
               letterSpacing: 0.3,
-              color: Color(0xFF54408C),
+              color: colors.primary,
             ),
           ),
         ),

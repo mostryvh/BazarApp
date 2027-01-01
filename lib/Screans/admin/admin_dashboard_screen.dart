@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/Widget/admin_analytics_section.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/core/helpers/shared_prefs_helper.dart';
@@ -255,6 +256,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       );
                     },
                   ),
+                  const SizedBox(height: 28),
+                  const AdminAnalyticsSection(),
                   const SizedBox(height: 28),
                   const Text(
                     'Quick Actions',

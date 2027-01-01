@@ -8,6 +8,8 @@ class CategoryItemCard extends StatefulWidget {
   final String author;
   final String pricBook;
   final String bookId;
+  final double averageRating;
+  final int reviewsCount;
   final VoidCallback? onTap;
 
   const CategoryItemCard({
@@ -18,6 +20,8 @@ class CategoryItemCard extends StatefulWidget {
     this.author = '',
     required this.pricBook,
     required this.bookId,
+    this.averageRating = 0,
+    this.reviewsCount = 0,
     this.onTap,
   });
 
@@ -62,10 +66,12 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     var favoritBox = Hive.box("favorites");
     bool isFavorite = favoritBox.containsKey(widget.bookId);
-    final String savedImage =
-        widget.imageUrl.isNotEmpty ? widget.imageUrl : widget.imagePath;
+    final String savedImage = widget.imageUrl.isNotEmpty
+        ? widget.imageUrl
+        : widget.imagePath;
 
     return InkWell(
       onTap: widget.onTap,
@@ -92,7 +98,7 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
                     fontWeight: FontWeight(500),
                     fontSize: 16,
                     height: 1.50,
-                    color: Color(0xFF121212),
+                    color: colors.onSurface,
                   ),
                 ),
                 if (widget.author.isNotEmpty) ...[
@@ -105,7 +111,7 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
                       fontFamily: 'Roboto',
                       fontWeight: FontWeight(400),
                       fontSize: 12,
-                      color: Color(0xFFA6A6A6),
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -120,8 +126,33 @@ class _CategoryItemCardState extends State<CategoryItemCard> {
                     fontSize: 14,
                     height: 1.40,
                     letterSpacing: 0.3,
-                    color: Color(0xFF54408C),
+                    color: colors.primary,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 14,
+                      color: Color(0xFFFFB400),
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        widget.reviewsCount > 0
+                            ? '${widget.averageRating.toStringAsFixed(1)} (${widget.reviewsCount})'
+                            : 'No ratings',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Roboto',
+                          fontSize: 11,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

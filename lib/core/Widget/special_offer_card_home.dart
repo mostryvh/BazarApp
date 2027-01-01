@@ -30,7 +30,12 @@ class SpecialOffer extends StatelessWidget {
       );
     }
     if (imagePath.isNotEmpty) {
-      return Image.asset(imagePath, width: 99, height: 114, fit: BoxFit.contain);
+      return Image.asset(
+        imagePath,
+        width: 99,
+        height: 114,
+        fit: BoxFit.contain,
+      );
     }
     return _buildPlaceholder();
   }
@@ -53,12 +58,14 @@ class SpecialOffer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final darkMode = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       height: 146,
       padding: EdgeInsets.only(left: 24, top: 16, bottom: 16, right: 16),
       decoration: BoxDecoration(
-        color: Color(0xFFFAF9FD),
+        color: darkMode ? colors.surfaceContainerHigh : const Color(0xFFFAF9FD),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -77,7 +84,7 @@ class SpecialOffer extends StatelessWidget {
                     fontFamily: 'OpenSans',
                     fontSize: 20,
                     fontWeight: FontWeight(700),
-                    color: Color(0xFF121212),
+                    color: colors.onSurface,
                   ),
                 ),
 
@@ -90,7 +97,7 @@ class SpecialOffer extends StatelessWidget {
                     fontFamily: 'Roboto',
                     fontWeight: FontWeight(400),
                     fontSize: 14,
-                    color: Color(0xFF121212),
+                    color: colors.onSurface,
                   ),
                 ),
                 SizedBox(height: 10),
@@ -100,7 +107,7 @@ class SpecialOffer extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: onOrderNow,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Color(0xFF54408C),
+                      backgroundColor: colors.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(40),
                       ),

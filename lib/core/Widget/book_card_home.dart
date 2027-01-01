@@ -6,6 +6,8 @@ class BookCard extends StatelessWidget {
   final String title;
   final String author;
   final String price;
+  final double averageRating;
+  final int reviewsCount;
   final VoidCallback? onTap;
 
   const BookCard({
@@ -15,6 +17,8 @@ class BookCard extends StatelessWidget {
     required this.title,
     this.author = '',
     required this.price,
+    this.averageRating = 0,
+    this.reviewsCount = 0,
     this.onTap,
   });
 
@@ -29,12 +33,7 @@ class BookCard extends StatelessWidget {
       );
     }
     if (imagePath.isNotEmpty) {
-      return Image.asset(
-        imagePath,
-        width: 120,
-        height: 165,
-        fit: BoxFit.cover,
-      );
+      return Image.asset(imagePath, width: 120, height: 165, fit: BoxFit.cover);
     }
     return _buildPlaceholder();
   }
@@ -54,6 +53,7 @@ class BookCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
@@ -74,7 +74,7 @@ class BookCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF121212),
+                color: colors.onSurface,
               ),
             ),
             if (author.isNotEmpty) ...[
@@ -83,10 +83,7 @@ class BookCard extends StatelessWidget {
                 author,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFFA6A6A6),
-                ),
+                style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
               ),
             ],
             SizedBox(height: 4),
@@ -95,8 +92,32 @@ class BookCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF54408C),
+                color: colors.primary,
               ),
+            ),
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  size: 14,
+                  color: Color(0xFFFFB400),
+                ),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    reviewsCount > 0
+                        ? '${averageRating.toStringAsFixed(1)} ($reviewsCount)'
+                        : 'No ratings',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

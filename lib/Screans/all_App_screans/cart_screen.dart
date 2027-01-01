@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/checkout_screen.dart';
+import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_cubit.dart';
 import 'package:flutter_application_1/cubit/cart_cubit/cart_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -106,61 +107,70 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: _backgroundColor,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        foregroundColor: _textColor,
-        title: const Text(
-          'My Cart',
+        foregroundColor: onSurface,
+        title: Text(
+          strings.text('My Cart'),
           style: TextStyle(
             fontFamily: 'Open Sans',
             fontWeight: FontWeight.w700,
             fontSize: 20,
-            color: _textColor,
+            color: onSurface,
           ),
         ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: _borderColor),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: Theme.of(context).dividerColor,
+          ),
         ),
       ),
       body: SafeArea(
         child: BlocBuilder<CartCubit, CartState>(
           builder: (context, state) {
             if (state.items.isEmpty) {
-              return const Center(
+              final colors = Theme.of(context).colorScheme;
+              return Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.shopping_cart_outlined,
                         size: 64,
-                        color: _subtitleColor,
+                        color: colors.onSurfaceVariant,
                       ),
-                      SizedBox(height: 14),
+                      const SizedBox(height: 14),
                       Text(
-                        'Your cart is empty',
+                        strings.text('Your cart is empty'),
                         style: TextStyle(
                           fontFamily: 'Open Sans',
                           fontWeight: FontWeight.w700,
                           fontSize: 18,
-                          color: _textColor,
+                          color: colors.onSurface,
                         ),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
-                        'Browse books and tap "Add to Cart" to start shopping.',
+                        strings.text(
+                          'Browse books and tap "Add to Cart" to start shopping.',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'Roboto',
                           fontSize: 14,
-                          color: _subtitleColor,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],

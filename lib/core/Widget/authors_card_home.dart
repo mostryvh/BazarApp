@@ -35,23 +35,19 @@ class Authors extends StatelessWidget {
                 ),
               )
             : imagePath.isNotEmpty
-                ? Image.asset(
-                    imagePath,
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                  )
-                : const Icon(
-                    Icons.person_outline_rounded,
-                    color: Color(0xFF54408C),
-                    size: 36,
-                  ),
+            ? Image.asset(imagePath, width: 80, height: 80, fit: BoxFit.cover)
+            : const Icon(
+                Icons.person_outline_rounded,
+                color: Color(0xFF54408C),
+                size: 36,
+              ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -71,7 +67,7 @@ class Authors extends StatelessWidget {
                 fontWeight: FontWeight(500),
                 fontSize: 16,
                 height: 1.5,
-                color: Color(0xFF121212),
+                color: colors.onSurface,
               ),
             ),
             SizedBox(height: 6),
@@ -85,7 +81,7 @@ class Authors extends StatelessWidget {
                 fontWeight: FontWeight(400),
                 fontSize: 14,
                 height: 1.4,
-                color: Color(0xFFA6A6A6),
+                color: colors.onSurfaceVariant,
               ),
             ),
           ],

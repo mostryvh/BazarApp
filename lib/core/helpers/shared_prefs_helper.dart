@@ -1,7 +1,11 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SharedPrefsHelper {
+  static const String appThemeModeKey = 'appThemeMode';
+  static const String appLocaleKey = 'appLocale';
+
   static late SharedPreferences pref;
+
   static Future init() async {
     pref = await SharedPreferences.getInstance();
   }
@@ -10,10 +14,18 @@ class SharedPrefsHelper {
     pref.setString(key, value);
   }
 
+  static Future<bool> savePreference({
+    required String key,
+    required String value,
+  }) {
+    return pref.setString(key, value);
+  }
+
   static String? getData({required String key}) {
     return pref.getString(key);
   }
+
   static void removeData({required String key}) {
-  pref.remove(key);
-}
+    pref.remove(key);
+  }
 }

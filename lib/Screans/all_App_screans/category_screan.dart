@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
 import 'package:flutter_application_1/core/Widget/category_item_card.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
@@ -71,31 +72,33 @@ class _CategoryScreanState extends State<CategoryScrean> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: Color(0xFFFFFFFF),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Color(0xFFFFFFFF),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          tooltip: 'Search books',
+          tooltip: strings.text('Search books'),
           onPressed: () => NavigationHelper.goTo(context, AppRoutes.search),
-          icon: Icon(Icons.search, color: Color(0xFF121212), size: 24),
+          icon: Icon(Icons.search, color: onSurface, size: 24),
         ),
         title: Text(
-          "Category",
+          strings.text('Category'),
           style: TextStyle(
             fontFamily: 'OpenSans',
             fontWeight: FontWeight.w700,
             fontSize: 20,
             height: 1.40,
-            color: Color(0xFF121212),
+            color: onSurface,
           ),
         ),
         actions: [
           IconButton(
             onPressed: () {},
-            icon: Icon(Icons.notifications, color: Color(0xFF121212), size: 24),
+            icon: Icon(Icons.notifications, color: onSurface, size: 24),
           ),
         ],
       ),
@@ -336,7 +339,7 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                             crossAxisCount: crossAxisCount,
                                             crossAxisSpacing: 12,
                                             mainAxisSpacing: 12,
-                                            mainAxisExtent: 76,
+                                            mainAxisExtent: 96,
                                           ),
                                       itemBuilder: (context, index) {
                                         final doc = filteredDocs[index];
@@ -373,6 +376,12 @@ class _CategoryScreanState extends State<CategoryScrean> {
                                           author: author,
                                           pricBook: _formatPrice(price),
                                           bookId: doc.id,
+                                          averageRating: _parseDouble(
+                                            data['averageRating'],
+                                          ),
+                                          reviewsCount: _parseInt(
+                                            data['reviewsCount'],
+                                          ),
                                           onTap: () {
                                             Navigator.push(
                                               context,

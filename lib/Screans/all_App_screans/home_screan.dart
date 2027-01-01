@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/cart_screen.dart';
 import 'package:flutter_application_1/core/helpers/app_routes.dart';
+import 'package:flutter_application_1/core/helpers/app_strings.dart';
 import 'package:flutter_application_1/core/helpers/navigation_helper.dart';
 import 'package:flutter_application_1/Screans/all_App_screans/book_details_screen.dart';
 import 'package:flutter_application_1/core/Widget/section_header_home.dart';
@@ -295,6 +296,8 @@ class _HomeScreenState extends State<HomeScreen> {
       title: title.isEmpty ? 'Untitled Book' : title,
       author: author,
       price: _formatPrice(_displayPrice(data)),
+      averageRating: _parseDouble(data['averageRating']),
+      reviewsCount: _parseInt(data['reviewsCount']),
       onTap: () {
         Navigator.push(
           context,
@@ -366,24 +369,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Scaffold(
-      backgroundColor: Color(0xFFFFFFFF),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Color(0xFFFFFFFF),
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          tooltip: 'Search books',
+          tooltip: strings.text('Search books'),
           onPressed: () => NavigationHelper.goTo(context, AppRoutes.search),
-          icon: Icon(Icons.search, color: Color(0xFF121212), size: 24),
+          icon: Icon(Icons.search, color: onSurface, size: 24),
         ),
         title: Text(
-          "Home",
+          strings.text('Home'),
           style: TextStyle(
             fontFamily: 'OpenSans',
             fontWeight: FontWeight.bold,
             fontSize: 20,
-            color: Color(0xFF121212),
+            color: onSurface,
           ),
         ),
         actions: [
@@ -395,11 +400,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: () {
                     NavigationHelper.goTo(context, AppRoutes.notifications);
                   },
-                  icon: const Icon(
-                    Icons.notifications,
-                    color: Color(0xFF121212),
-                    size: 24,
-                  ),
+                  icon: Icon(Icons.notifications, color: onSurface, size: 24),
                 );
               }
               return StreamBuilder<QuerySnapshot>(
@@ -416,7 +417,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   }).length;
 
                   return IconButton(
-                    tooltip: 'Notifications',
+                    tooltip: strings.text('Notifications'),
                     onPressed: () {
                       NavigationHelper.goTo(context, AppRoutes.notifications);
                     },
@@ -424,9 +425,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       isLabelVisible: unreadCount > 0,
                       backgroundColor: const Color(0xFF54408C),
                       label: Text('$unreadCount'),
-                      child: const Icon(
+                      child: Icon(
                         Icons.notifications,
-                        color: Color(0xFF121212),
+                        color: onSurface,
                         size: 24,
                       ),
                     ),
@@ -458,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SectionHeader(
-                        title: 'Books on Sale',
+                        title: strings.text('Books on Sale'),
                         onSeeAll: () =>
                             _openGallery(context, filter: 'discounted'),
                       ),
@@ -466,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _buildDiscountCarousel(context),
                       const SizedBox(height: 12),
                       SectionHeader(
-                        title: 'Categories',
+                        title: strings.text('Categories'),
                         onSeeAll: () => _openGallery(context),
                       ),
                       const SizedBox(height: 12),
@@ -535,7 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 20),
                       SectionHeader(
-                        title: 'Top of Week',
+                        title: strings.text('Top of Week'),
                         onSeeAll: () =>
                             _openGallery(context, filter: 'topOfWeek'),
                       ),
@@ -594,7 +595,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       const SizedBox(height: 20),
                       SectionHeader(
-                        title: 'Best Vendors',
+                        title: strings.text('Best Vendors'),
                         onSeeAll: () =>
                             _openGallery(context, filter: 'bestVendors'),
                       ),
@@ -645,7 +646,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      SectionHeader(title: "Authors", onSeeAll: () {}),
+                      SectionHeader(
+                        title: strings.text('Authors'),
+                        onSeeAll: () {},
+                      ),
                       SizedBox(height: 30),
                       SizedBox(
                         height: 170,
